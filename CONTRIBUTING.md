@@ -41,7 +41,7 @@ npm run dev        # editor at the URL Vite prints; entry is editor/index.html
 | Anything | `npm test` (fast, Node only) |
 | Presets, species or thumbnails | `npm run library:stats`, commit the result, then `npm run library:stats -- --check` |
 | Editor UI | `npm run build`, then `npm run test:editor` |
-| Import / Compare | `npm run build`, then `npm run test:import` |
+| Compare (and Import, once that pull request is merged) | `npm run build`, then `npm run test:editor` (and `npm run test:import` after Import lands) |
 | Forest | `npm run build`, then `npm run test:forest` |
 | Rendering, LOD, export | `npm run test:gpu` and `npm run test:exports` |
 

@@ -26,7 +26,7 @@ npm ci
 npm test                          # Node tests, fast
 npm run build                     # dist/TreeGen.html and dist/ site
 npm run test:editor               # browser; needs Chromium (CHROME=/path, CI_NO_SANDBOX=1 if root)
-npm run test:import               # Import GLB and Compare
+npm run test:import               # Import GLB; exists only after the Import GLB pull request merges
 npx prettier --write <files>      # no semicolons, single quotes, width 105
 ```
 
