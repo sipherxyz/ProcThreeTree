@@ -133,6 +133,30 @@ export function setupLibrary(refresh, initialSort, initialView) {
         (a, b) => (desc ? -1 : 1) * compare(value(a), value(b)) || collator.compare(a.name, b.name),
       )
     },
+    // Imported models have measured values only. Game and Mobile LODs do not apply.
+    decorateImported(button, model, missing) {
+      if (view !== 'details') return
+      const { triangles, materials, textures, defaultMaterials, size } = model.stats
+      const own = materials - defaultMaterials
+      const cell = (key, value) =>
+        '<div class="cell ' + key + '"><small>' + columns[key][0] + '</small>' + value + '</div>'
+      button
+        .querySelector('span')
+        .insertAdjacentHTML(
+          'beforeend',
+          '<small>' + own + ' materials · ' + textures + ' textures</small>',
+        )
+      button.insertAdjacentHTML(
+        'beforeend',
+        '<div class="classification">Imported model<small>' +
+          (missing || 'Session only') +
+          '</small></div>' +
+          cell('height', size.y.toFixed(2) + ' m') +
+          cell('triangles', format.format(triangles)) +
+          cell('game', '–') +
+          cell('mobile', '–'),
+      )
+    },
     decorate(button, item, label = item.name) {
       if (view !== 'details') return
       const { name, kind, type, regions, height } = item

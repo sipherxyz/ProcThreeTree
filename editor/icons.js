@@ -77,6 +77,7 @@ import {
   GalleryVerticalEnd,
   Focus,
   Boxes,
+  Import,
 } from 'lucide'
 const icons = {
   Sparkles,
@@ -156,5 +157,6 @@ const icons = {
   GalleryVerticalEnd,
   Focus,
   Boxes,
+  Import,
 }
 export const svg = (name) => createElement(icons[name]).outerHTML

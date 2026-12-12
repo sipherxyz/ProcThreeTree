@@ -23,7 +23,7 @@ The scale menu beside **Perspective** is available in Mesh, Path trace, Impostor
 
 ## Compare presets
 
-Open any asset and select **Compare** next to the scale menu or **Workspace → Compare assets**. The editor pins a snapshot in A. Pick another asset in the library or edit its recipe to update B. Each pane shows the seed, measured height and triangle count. On portrait screens A appears above B.
+Open any asset and select **Compare** next to the scale menu or **Workspace → Compare assets**. The editor pins a snapshot in A. Pick another asset in the library or edit its recipe to update B. Each pane shows the seed, measured height, triangle count and the number of materials and textures. On portrait screens A appears above B.
 
 Orbit, pan and zoom affect both panes. **Fit each** frames each shape independently. **True scale** uses a common camera distance. Select a metre span to lock both views to a particular scale. **Pin B** replaces the reference. Press Escape or use the close button to return to the current asset. Comparison shows the base meshes. Model exports use the editable asset.
 
@@ -53,6 +53,15 @@ Click **Created** or **Last updated** to sort from oldest to newest. Click again
 [Browse the 25 rocks and formations](rocks.md) or [open the most recently changed models](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc).
 
 Counts are precomputed. Changing the view or sort order does not rebuild the scene. A different seed, growth settings, card layout or material detail can change the result. Check the status bar for the actual model on screen.
+
+## Import a model
+
+Select **Import** beside **Open**, or drop a `.glb` or `.gltf` file on the viewport, to load a tree made elsewhere, such as an Unreal export or a Tripo model. Files load locally and never leave the browser. A `.gltf` must embed its buffers and images. Draco, meshopt and KTX2 compressed files are not supported.
+
+- The model appears under **Imported** at the end of the library, named after the file. Search matches its name. Other filters leave it in place. Grid, List and Details all show it. Details lists the measured height and triangles. Game and Mobile do not apply.
+- glTF units are metres, the same as TreeGen, so the scale menu, **Fit** and **True scale** compare sizes directly. The model keeps its own origin and orientation.
+- **Compare** works with imported models in A or B. Each pane shows the measured height, triangles, materials and textures. A note appears when the file has no materials or no textures.
+- Imported models are view-only and last for the current session. Exports, Rig, Roblox, the engine bridge, Path trace, Impostor, LOD previews, Effects and Forest use TreeGen assets. Select a species or edit the recipe to return to it.
 
 ## Save, recover and share
 

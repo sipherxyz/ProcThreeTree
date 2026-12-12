@@ -96,6 +96,7 @@ import { enginePack, ptt } from './engine-pack.js'
 import { connectEngine } from './bridge.js'
 import { rigPanel } from './rig-panel.js'
 import { robloxPanel } from './roblox-panel.js'
+import { importModel, importTypes, isImportFile, describe, missingMaps } from './imported.js'
 
 const $ = (id) => document.getElementById(id)
 // The offline edition is a single file. Keep Home on that file even if renamed.
@@ -176,6 +177,10 @@ let diagnostic = 'lit'
 const meshSettings = (value) =>
   Object.fromEntries(Object.entries(value).filter(([key]) => !Object.hasOwn(impostorDefaults, key)))
 const lod = meshSettings(defaults)
+// Imported GLB models are session-local. One may replace the tree in the viewport.
+const importedModels = []
+let imported = null
+const subject = () => imported ?? tree
 const settings = () => ({ ...lod, ...bake })
 const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
@@ -192,9 +197,9 @@ function exitComparison() {
 $('closeCompare').onclick = exitComparison
 async function pinAsset() {
   if (!(await ready())) return
-  meshMode()
+  if (!imported) meshMode()
   pairSpan = 0
-  pair.pin(tree)
+  pair.pin(subject())
   resetView(0)
   pair.scale(false)
 }
@@ -267,6 +272,14 @@ function stats() {
                     ? 'surfaces'
                     : 'leaves',
             ) + entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
+  if (imported) {
+    const { triangles, materials, textures, defaultMaterials } = imported.stats
+    $('stats').innerHTML =
+      entry('Triangle', triangles, 'tris') +
+      entry('SwatchBook', materials - defaultMaterials, 'materials') +
+      entry('Images', textures, 'textures') +
+      entry('Boxes', imported.children.length, 'draw calls')
+  }
 
   if (path.active)
     $('stats').innerHTML =
@@ -288,6 +301,7 @@ function stats() {
           ))
 
   $('status').textContent = isAtlas ? 'Impostor' : chain || preview ? 'LOD ' + level : 'Mesh'
+  if (imported) $('status').textContent = 'Imported'
   $('mesh').classList.toggle('active', !isAtlas && !path.active)
   $('trace').classList.toggle('active', path.active)
   $('samples').hidden = !path.active
@@ -333,7 +347,7 @@ function recapture(done = true) {
   bakeTimer = setTimeout(ensureAtlas, done ? 120 : 350)
 }
 function showMesh(level) {
-  if (pair.active) return
+  if (pair.active || imported) return
   if (!tree || path.active || barkView) return
   if (!level && lod.profile === 'full') return
   level ??= planTreeLODs(tree, lod).levels[0]
@@ -367,6 +381,10 @@ function meshMode(drop = false, keepTrace = false) {
   followLevel = undefined
   if (drop) discardAtlas()
   if (!tree) return
+  if (imported) {
+    hideImported()
+    resetView()
+  }
   ground.shadow.visible = true
   renderer.shadowMap.needsUpdate = true
   dirty = true
@@ -497,6 +515,7 @@ function barkButton() {
 }
 function focusBark() {
   pair.close()
+  hideImported()
   if (!tree) return
   if (atlasView || baking || preview) meshMode()
   const { barkFocus, forkFocus } = tree.children[0].geometry.userData
@@ -596,6 +615,7 @@ function inspection(parent, keys) {
 }
 function focusPlant() {
   pair.close()
+  hideImported()
   if (wind) $('wind').click()
   const focus = tree?.children[1].geometry.userData[plantFocus + 'Focus']
   if (!focus) {
@@ -628,16 +648,16 @@ const scaleMenu = $('viewScale')
 let chosenSpan
 function modelSpan() {
   if (pair.active) return pairSpan
-  return (
-    chosenSpan ?? (tree.recipe.asset === 'rock' && !formations.includes(tree.recipe.species) ? 4 : 0)
-  )
+  const { recipe: shown } = subject()
+  return chosenSpan ?? (shown.asset === 'rock' && !formations.includes(shown.species) ? 4 : 0)
 }
 function overview(aspect, span = modelSpan()) {
+  const model = subject()
   scaleMenu.value = String(span)
-  controls.target.copy(frame(tree, camera, aspect, span))
+  controls.target.copy(frame(model, camera, aspect, span))
   const distance = controls.getDistance()
-  controls.minDistance = Math.min(tree.parameters.height * 0.08, distance * 0.25)
-  controls.maxDistance = Math.max(tree.parameters.height * 32, distance * 4)
+  controls.minDistance = Math.min(model.parameters.height * 0.08, distance * 0.25)
+  controls.maxDistance = Math.max(model.parameters.height * 32, distance * 4)
 }
 scaleMenu.onchange = () => {
   const span = Number(scaleMenu.value)
@@ -706,7 +726,7 @@ function resetView(span) {
 function relight() {
   const lighting = path.active ? traceLight : light
   studio.update({ ...light, ...lighting }, $('stage').dataset.env)
-  if (tree) ground.adjust(tree, lighting.angle, lighting.elevation)
+  if (tree) ground.adjust(subject(), lighting.angle, lighting.elevation)
   dirty = true
 }
 function rebuild(fit = false) {
@@ -814,6 +834,7 @@ const specimenDetail = (name) => defaultDetail(name, lod.profile)
 function apply(next, save = true) {
   timeline?.pause()
   if (woods.active) meshMode()
+  hideImported()
   const clean = rules(next)
   if (save) record()
   recipe = clean
@@ -838,6 +859,7 @@ $('reset').onclick = () =>
     detail: specimenDetail(recipe.species),
   })
 $('mesh').onclick = () => {
+  if (imported) return
   meshMode()
   showMesh()
 }
@@ -978,8 +1000,10 @@ function speciesLabel({ name, alias }) {
 }
 function list() {
   const currentSpecies = assetCatalog.find((s) => s.name === recipe.species)
-  $('name').textContent = speciesLabel(currentSpecies)
-  $('latin').textContent = catalog[recipe.species][0]
+  $('name').textContent = imported?.name ?? speciesLabel(currentSpecies)
+  $('latin').textContent = imported
+    ? 'Imported model · ' + describe(imported)
+    : catalog[recipe.species][0]
   $('star').classList.toggle('selected', favourites.has(recipe.species))
   $('star').setAttribute('aria-pressed', String(favourites.has(recipe.species)))
 
@@ -1030,7 +1054,7 @@ function list() {
     btn.title = label + ' · ' + height + ' m\n' + tags.map(titleCase).join(' · ')
     const selected = woods.active
       ? woods.forest?.plan.models.some((m) => m.species === name)
-      : recipe.species === name
+      : !imported && recipe.species === name
     btn.className = 'tree' + (selected ? ' selected' : '')
     if (woods.active) btn.title += '\nOpen individual asset'
     const url = new URL(`./images/${i}.webp`, import.meta.url).href
@@ -1057,15 +1081,108 @@ function list() {
     }
     box.append(btn)
   }
-  $('count').textContent = box.children.length
-  if (!box.children.length)
+  const count = box.children.length
+  if (!count)
     box.innerHTML =
       '<p class="empty">' +
       ($('favourites').classList.contains('selected')
         ? 'Star an asset to keep it here.'
         : 'No matching species.') +
       '</p>'
+  $('count').textContent = count + importedList(box)
 }
+// The Imported group follows the catalogue and only responds to Search.
+function importedList(box) {
+  const search = $('search').value.trim().toLowerCase()
+  const items = importedModels.filter((model) => model.name.toLowerCase().includes(search))
+  if (!items.length || woods.active) return 0
+  const heading = document.createElement('h3')
+  heading.className = 'libraryGroup'
+  heading.textContent = 'Imported'
+  box.append(heading)
+  for (const model of items) {
+    const btn = document.createElement('button')
+    const selected = imported === model
+    const missing = missingMaps(model.stats)
+    btn.className = 'tree imported' + (selected ? ' selected' : '')
+    btn.title = model.name + ' · ' + describe(model) + (missing ? '\n' + missing : '')
+    btn.innerHTML = `<i class="thumb">${svg('Box')}</i><span></span>${svg('Check')}`
+    btn.querySelector('span').textContent = model.name
+    btn.querySelector('span').insertAdjacentHTML('beforeend', '<em>Imported model</em>')
+    btn.setAttribute('aria-pressed', String(selected))
+    library.decorateImported(btn, model, missing)
+    btn.onclick = () => {
+      showImported(model)
+      $('library').classList.remove('open')
+    }
+    box.append(btn)
+  }
+  return items.length
+}
+async function showImported(model) {
+  if (!(await ready())) return
+  if (
+    woods.active ||
+    path.active ||
+    atlasView ||
+    baking ||
+    quad ||
+    chain ||
+    preview ||
+    barkView ||
+    plantFocus
+  )
+    meshMode()
+  if (imported !== model) hideImported()
+  imported = model
+  scene.add(model)
+  const wire = $('wire').classList.contains('lit')
+  for (const child of model.children) for (const m of [child.material].flat()) m.wireframe = wire
+  tree.visible = false
+  resetView()
+  relight()
+  stats()
+  list()
+}
+function hideImported() {
+  if (!imported) return
+  scene.remove(imported)
+  imported = null
+  if (tree) tree.visible = true
+  renderer.shadowMap.needsUpdate = true
+  dirty = true
+}
+async function importFiles(files) {
+  for (const file of files) {
+    try {
+      const model = await importModel(file)
+      importedModels.push(model)
+      await showImported(model)
+      const missing = missingMaps(model.stats)
+      notify('Imported ' + model.name + (missing ? ' · ' + missing : ''))
+    } catch (error) {
+      notify('Could not import ' + file.name + '. ' + error.message)
+    }
+  }
+}
+$('glbFile').accept = importTypes.join(',')
+$('importGlb').onclick = () => $('glbFile').click()
+$('glbFile').onchange = async (e) => {
+  await importFiles([...e.target.files])
+  e.target.value = ''
+}
+$('stage').addEventListener('dragover', (e) => {
+  if (![...e.dataTransfer.items].some((item) => item.kind === 'file')) return
+  e.preventDefault()
+  e.dataTransfer.dropEffect = 'copy'
+})
+$('stage').addEventListener('drop', (e) => {
+  const files = [...e.dataTransfer.files].filter(isImportFile)
+  if (!e.dataTransfer.files.length) return
+  e.preventDefault()
+  if (files.length) importFiles(files)
+  else notify('Drop a .glb or .gltf model to import it.')
+})
 $('search').oninput = filterChanged
 function field(
   parent,
@@ -1945,7 +2062,8 @@ toggle('wind', (on) => {
 toggle('spin', (on) => (controls.autoRotate = on))
 toggle('grid', (on) => (ground.grid.visible = on))
 toggle('wire', (on) => {
-  if (tree) for (const child of tree.children) child.material.wireframe = on
+  for (const model of [tree, imported])
+    for (const child of model?.children ?? []) for (const m of [child.material].flat()) m.wireframe = on
 })
 $('frame').onclick = fitModel
 $('full').onclick = () => {
@@ -2064,7 +2182,11 @@ $('forest').onclick = () => {
   if (!woods.active) return enterForest()
 }
 const filename = () =>
-  woods.active ? woods.name : recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
+  woods.active
+    ? woods.name
+    : imported
+      ? imported.name
+      : recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
 function loadSettings(value) {
   delete lod.thresholds
   Object.assign(lod, meshSettings(value))
@@ -2105,12 +2227,14 @@ const exportRig = rigPanel(notify)
 $('rig').onclick = async () => {
   $('exportMenu').hidden = true
   if (!(await ready()) || document.body.inert || woods.active) return
+  if (imported) return notify('Exports use TreeGen assets. Select a species to export it.')
   if (isRigid(tree.recipe)) return notify('Choose a tree or flexible plant for a skeleton')
   exportRig(tree, lod, filename())
 }
 const exportRoblox = robloxPanel(notify)
 async function openLeaves() {
   if (!(await ready()) || document.querySelector('dialog[open]') || woods.active) return
+  if (imported) return notify('Select a species to edit its leaves.')
   if (!tree.children[1].geometry.leafFrames?.length) return notify('Choose a tree or shrub with foliage')
   timeline?.pause()
   customLeaves(tree, settings(), filename())
@@ -2118,6 +2242,7 @@ async function openLeaves() {
 $('roblox').onclick = async () => {
   $('exportMenu').hidden = true
   if (!(await ready()) || document.body.inert || woods.active) return
+  if (imported) return notify('Exports use TreeGen assets. Select a species to export it.')
   exportRoblox(tree, lod.profile, filename())
 }
 const modelFormats = ['glb', 'shaderWind', 'gltf', 'obj', 'objFile', 'ptt', ...meshFormats]
@@ -2135,6 +2260,10 @@ for (const action of [
     $('exportMenu').hidden = true
     if (!(await ready()) || document.body.inert || (woods.active && (action !== 'snap' || !woods.scene)))
       return
+    if (imported && action !== 'snap') {
+      notify('Exports use TreeGen assets. Select a species to export it.')
+      return
+    }
     if (action === 'snap' && path.active && dirty) {
       notify('Wait for a full sample from this view.')
       return
@@ -2188,7 +2317,7 @@ for (const action of [
         if (atlasView && lod.system !== 'none' && !(await ensureAtlas())) return
         if (path.active) path.snapshot()
         else if (woods.active) woods.render(t * 0.001, wind ? windSettings.strength : 0)
-        else if (pair.active) pair.render(tree, light, reference, pairSpan)
+        else if (pair.active) pair.render(subject(), light, reference, pairSpan)
         else {
           if (effects.active) {
             renderer.shadowMap.needsUpdate = true
@@ -2348,6 +2477,7 @@ history()
 // Restrict the viewport for one draw only. Exports, impostor capture and
 // path tracing always see the entire specimen and its original buffers.
 function renderSpecimen() {
+  if (imported) return drawMesh(scene, camera, imported)
   const model = quad ?? chain?.children[chain.currentLevel] ?? preview ?? tree
   const [wood, crown] = tree.children
   const g = crown.geometry
@@ -2387,6 +2517,7 @@ function render(t) {
       !path.active &&
       !woods.active &&
       !pair.active &&
+      !imported &&
       (!(quad || chain) || diagnostic === 'lit'),
   )
   if (dirty && tree) {
@@ -2396,8 +2527,8 @@ function render(t) {
     }
     if (path.active) path.invalidate()
     if (woods.active) woods.render(t * 0.001, wind ? windSettings.strength : 0)
-    else if (pair.active) pair.render(tree, light, reference, pairSpan)
-    else if (path.active) renderSpecimen()
+    else if (pair.active) pair.render(subject(), light, reference, pairSpan)
+    else if (path.active || imported) renderSpecimen()
     else
       effects.draw(
         tree,
@@ -2623,6 +2754,7 @@ connectStudio({
 connectEngine(async (nanite) => {
   if (!(await ready()) || woods.active || grassEditor.state() || document.body.inert)
     throw Error('Open a single model and wait for generation to finish')
+  if (imported) throw Error('Engine packs use TreeGen assets. Select a species to send it.')
   return enginePack(tree, { ...settings(), nanite }, windSettings)
 })
 if (params.get('view') === 'webmcp' && !location.hash) $('openTools').click()

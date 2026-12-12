@@ -2,11 +2,13 @@ import { BufferAttribute, PerspectiveCamera, Scene, Vector2, Vector3 } from 'thr
 import { ThreeJSTreeGen } from '../src/index.js'
 import { studioLights, floor, frame } from './studio.js'
 import { spanDistance } from './framing.js'
+import { assetStats, describe, missingMaps } from './imported.js'
 import './compare.css'
 
 // The worker reuses the editable instance and releases old GPU resources.
 // A snapshot owns its GPU handles but can share the immutable CPU buffers.
 export function snapshot(tree) {
+  if (tree.isImported) return tree.view()
   const geometry = (mesh) => {
     const source = mesh.geometry
     const result = new source.constructor()
@@ -40,17 +42,21 @@ export function comparison(renderer, camera, controls, scene, ground, drawMesh, 
     metric = false,
     cache
   const label = (id, model) => {
-    const { species, seed } = model.recipe
-    const height = model.bounds.getSize(new Vector3()).y
-    $(id).querySelector('strong').textContent = species
-    $(id).querySelector('small').textContent =
-      '#' +
-      seed +
-      ' · ' +
-      height.toFixed(2) +
-      ' m · ' +
-      model.stats.triangles.toLocaleString('en') +
-      ' tris'
+    const note = $(id).querySelector('small')
+    $(id).querySelector('strong').textContent = model.isImported ? model.name : model.recipe.species
+    if (model.isImported) {
+      const missing = missingMaps(model.stats)
+      note.textContent = 'Imported · ' + describe(model) + (missing ? ' · ' + missing : '')
+      return
+    }
+    const { materials, textures } = assetStats(model)
+    note.textContent = [
+      '#' + model.recipe.seed,
+      model.bounds.getSize(new Vector3()).y.toFixed(2) + ' m',
+      model.stats.triangles.toLocaleString('en') + ' tris',
+      materials + (materials === 1 ? ' material' : ' materials'),
+      textures + (textures === 1 ? ' texture' : ' textures'),
+    ].join(' · ')
   }
   function pin(model) {
     const next = snapshot(model)
@@ -97,17 +103,18 @@ export function comparison(renderer, camera, controls, scene, ground, drawMesh, 
     const stacked = w < h * 0.87
     const mid = Math.floor((stacked ? h : w) / 2)
     const aspect = stacked ? w / mid : mid / h
+    const key = model.isImported ? model : model.children[1].geometry
     if (
       !cache ||
       cache.reference !== reference ||
-      cache.model !== model.children[1].geometry ||
+      cache.model !== key ||
       cache.w !== w ||
       cache.h !== h
     ) {
       split.fov = camera.fov
       cache = {
         reference,
-        model: model.children[1].geometry,
+        model: key,
         w,
         h,
         a: measure(pinned, aspect),
