@@ -1,6 +1,6 @@
 # Contributing to TreeGen Studio
 
-This is the Ather Labs / S2 fork of [SamG-Coder/ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (MIT). Anyone on the S2 team can contribute: artists, designers, engineers and Vesper agents. Every change goes through a pull request. Nobody pushes to `main`.
+This is the Ather Labs / S2 fork of [SamG-Coder/ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (MIT). We sync by fast-forwarding `main` from upstream, then rebasing our branches on it; our S2-only features (Import GLB) are the only commits we carry on top. Anyone on the S2 team can contribute: artists, designers, engineers and Vesper agents. Every change goes through a pull request. Nobody pushes to `main`.
 
 ## Who decides
 
@@ -40,12 +40,19 @@ npm run dev        # editor at the URL Vite prints; entry is editor/index.html
 | --- | --- |
 | Anything | `npm test` (fast, Node only) |
 | Presets, species or thumbnails | `npm run library:stats`, commit the result, then `npm run library:stats -- --check` |
-| Editor UI | `npm run build`, then `npm run test:editor` |
-| Compare (and Import, once that pull request is merged) | `npm run build`, then `npm run test:editor` (and `npm run test:import` after Import lands) |
-| Forest | `npm run build`, then `npm run test:forest` |
-| Rendering, LOD, export | `npm run test:gpu` and `npm run test:exports` |
+| Editor UI, Compare, impostor preview, Effects | `npm run test:editor` (editor, growth, mobile, impostors on desktop and mobile, effects) |
+| Forest or workspace tools | `npm run test:forest` (forest and tools) |
+| Rendering, LOD, conditions | `npm run test:gpu` (base, `--lods`, `--conditions`, `--advanced`) |
+| Path trace | `npm run test:trace` |
+| Export formats, rig, Roblox | `npm run test:formats` (round trip, rig, rig and Roblox panels on mobile) |
+| Whole-plant exports | `npm run test:models-1`, `test:models-2`, `test:models-3` (a third of the library each); `npm run test:exports` runs formats plus all three |
+| Engine bridge | `npm run test:bridge` |
+| User guide | `npm run test:guide` |
+| Studies | `npm run test:studies` (desktop and mobile) |
 
-Browser tests use headless Chromium with SwiftShader. Set `CHROME` to the browser path if `chromium` is not on `PATH`; add `CI_NO_SANDBOX=1` when running as root or in a container. Images from the run are written to `dist/test/`. Continuous integration runs all of this on every pull request, and a red check blocks merge.
+Run `npm run build` before any browser suite (everything except `npm test` and `library:stats`).
+
+Browser tests use headless Chromium with SwiftShader. Set `CHROME` to the browser path if `chromium` is not on `PATH`; add `CI_NO_SANDBOX=1` when running as root or in a container. Images from the run are written to `dist/test/`. Continuous integration runs `npm test`, `library:stats -- --check`, the build, `test:guide` and the editor, forest, gpu, trace, formats, bridge and models-1..3 suites on every pull request; a red check blocks merge. `test:studies` is not in CI, so run it yourself when you touch Studies.
 
 ## What a good pull request says
 
