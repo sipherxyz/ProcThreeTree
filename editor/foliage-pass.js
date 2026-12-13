@@ -115,6 +115,7 @@ export function foliagePass(renderer) {
     const leaf = crown?.material
     if (
       !supported ||
+      model?.isImported ||
       !crown?.visible ||
       !leaf?.visible ||
       !leaf.isMeshStandardMaterial ||

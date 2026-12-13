@@ -1,11 +1,11 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 // Run a self-checking WebGL2 fixture with a temporary profile, no automation API.
 import { build } from 'esbuild'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
 const entry =
   process.env.ENTRY ||
@@ -44,6 +44,11 @@ const server = createServer(async (req, res) => {
       writeFileSync('dist/test' + req.url + '.png', Buffer.from(msg.split(',')[1], 'base64'))
       res.end('ok')
     } else res.end()
+  } else if (process.env.SAMPLES && req.url.startsWith('/samples')) {
+    // Optional local GLB fixtures for the import test. They are never committed.
+    const name = decodeURIComponent(req.url.slice(9))
+    if (!name) res.end(JSON.stringify(readdirSync(process.env.SAMPLES).filter((f) => /\.glb$/i.test(f))))
+    else res.end(readFileSync(join(process.env.SAMPLES, basename(name))))
   } else if (process.argv.includes('--editor')) {
     // The injected fixture pushes the page's charset declaration past the first 1024 bytes.
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
@@ -73,7 +78,9 @@ const server = createServer(async (req, res) => {
                               ? 'test/growth-editor.js'
                               : process.argv.includes('--preview')
                                 ? 'test/path-editor.js'
-                                : 'test/editor.js',
+                                : process.argv.includes('--import')
+                                  ? 'test/import-editor.js'
+                                  : 'test/editor.js',
             'utf8',
           ) +
           '</script>',

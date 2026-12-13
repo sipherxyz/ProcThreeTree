@@ -421,3 +421,41 @@
     text-align: right;
   }
 }
+#trees .libraryGroup {
+  grid-column: 1/-1;
+  margin: 8px 0 0;
+  padding: 0 var(--pad, 0);
+  font-size: 11px;
+  font-weight: 620;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#trees .tree .thumb {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+#trees .tree .thumb svg {
+  display: block;
+  position: static;
+  width: 42%;
+  height: auto;
+  max-height: 100%;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  stroke-width: 1.4;
+}
+#trees.compact .tree .thumb {
+  flex: none;
+  width: 48px;
+  height: 52px;
+}
+#trees.details .tree .thumb {
+  grid-column: 1;
+  grid-row: 1;
+  height: 54px;
+}

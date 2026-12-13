@@ -69,6 +69,11 @@
         </a>
         <input id="file" type="file" hidden accept=".json" /><button id="open" title="Open recipe">
           @FolderOpen <span>Open</span></button
+        ><input id="glbFile" type="file" hidden multiple accept=".glb,.gltf" /><button
+          id="importGlb"
+          title="Import a GLB or glTF model (or drop it on the viewport)"
+        >
+          @Import <span>Import</span></button
         ><button id="save" title="Save recipe">@Save <span>Save</span></button
         ><button id="export" class="primary">@Download Export @ChevronDown</button>
       </div>
