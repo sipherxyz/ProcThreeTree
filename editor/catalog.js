@@ -1,10 +1,18 @@
+import { countryPlants } from '../src/plants/countries/index.js'
 import { treeGroups } from '../src/plants/tree-records.js'
 import { natureGroups, newGroups } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { studyReference } from '../src/studies/index.js'
-import { assetCatalog } from '../src/catalog.js'
+import {
+  assetCatalog,
+  countryCatalog,
+  brazilBiomes,
+  madagascarCollections,
+  ecuadorCollections,
+} from '../src/catalog.js'
+import { s2Groups } from '../src/s2-catalog.js'
 
 // Keep existing gallery URLs usable after the new releases.
 const collection = (first, last) =>
@@ -20,7 +28,10 @@ export const forestCollection = collection(36, 56)
 export const canopyCollection = collection(56, 66)
 export const biomeCollection = collection(66, 86)
 export const centuryCollection = collection(86, 100)
-const byName = (names) => Object.fromEntries(names.map((name) => [name, catalog[name]]))
+const byName = (names) =>
+  Object.fromEntries(
+    names.filter((name) => Object.hasOwn(catalog, name)).map((name) => [name, catalog[name]]),
+  )
 export const natureCollections = {
   ...natureGroups,
   outback: {
@@ -53,9 +64,58 @@ const regional = (region, habitat) =>
       .filter((s) => s.regions.includes(region) && (!habitat || s.habitats.includes(habitat)))
       .map((s) => s.name),
   )
+// Preserve previous palettes and their planting order. The new groups
+// organise each country's additions by landscape for individual reviews.
+export const countryPalettes = {}
+for (const p of countryPlants) {
+  const key =
+    p.country +
+    '-' +
+    p.region
+      .normalize('NFD')
+      .replaceAll(/\p{M}/gu, '')
+      .toLowerCase()
+      .replaceAll(/[^a-z0-9]+/g, '-')
+  const group = (countryPalettes[key] ??= {
+    label: countryCatalog[p.country].label + ' / ' + p.region,
+    names: [],
+  })
+  group.names.push(p.name)
+}
+
+export const s2ShowcaseKeys = ['s2Mythic', 's2TallTrees', 's2Shrubs', 's2FungiMold']
+export const s2BiomeKeys = ['s2Despair', 's2Fear', 's2Hatred', 's2Rage', 's2Love', 's2Joy', 's2Mirror']
+export const s2PreferredKeys = [
+  'asianPines',
+  'asianMaples',
+  'asianFlowering',
+  'asianAncient',
+  'asianBamboo',
+  'asianUnderstory',
+  'darkScenery',
+  'mythicRocks',
+]
+export const s2FloraKeys = ['s2TallTrees', 's2Shrubs', 's2FungiMold']
+export const s2AsianTreeKeys = ['asianPines', 'asianMaples', 'asianFlowering', 'asianAncient']
+export const s2UnderstoryKeys = ['asianBamboo', 'asianUnderstory', 'darkScenery', 'mythicRocks']
+
 export const collections = {
+  ...Object.fromEntries(Object.entries(s2Groups).map(([key, { names }]) => [key, byName(names)])),
+  ...Object.fromEntries(
+    Object.entries({ ...brazilBiomes, ...madagascarCollections, ...ecuadorCollections }).map(
+      ([key, { plants }]) => [key, byName(plants.map((p) => p.name))],
+    ),
+  ),
+  ...Object.fromEntries(
+    Object.entries(countryPalettes).map(([key, group]) => [key, byName(group.names)]),
+  ),
   kutch: regional('kutch'),
-  colombia: regional('colombia'),
+  ...Object.fromEntries(
+    Object.entries(countryCatalog).flatMap(([key, { plants, native }]) => [
+      [key, byName(plants.map((s) => s.name))],
+      [key + '-native', byName(native.map((s) => s.name))],
+    ]),
+  ),
   'colombia-forest': regional('colombia', 'mountain-forest'),
   'colombia-paramo': regional('colombia', 'paramo'),
   studyTaxa: matched('taxon'),

@@ -1,6 +1,6 @@
 import { nature } from '../src/nature/catalog.js'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { assetCatalog, presets, rockPresets } from '../src/index.js'
 import { foliageProfiles } from '../src/foliage.js'
 import { shrubs, cover } from '../src/plants/catalog.js'
@@ -23,9 +23,12 @@ const rows = assetCatalog.map(({ name, id, botanicalName, type, tags }) => {
     type,
     tags,
   ]
+  const imgPath = existsSync('editor/images/' + id + '.webp')
+    ? 'editor/images/' + id + '.webp'
+    : 'editor/images/' + id + '.svg'
   const hash = createHash('sha256')
     .update(JSON.stringify(fields))
-    .update(readFileSync('editor/images/' + id + '.webp'))
+    .update(readFileSync(imgPath))
     .digest('hex')
     .slice(0, 20)
   const dates = [created ?? now, previous === hash ? updated : now, hash]

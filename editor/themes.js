@@ -3,21 +3,15 @@ import { svg } from './icons.js'
 import './themes.css'
 
 const choices = [
-  ['light', 'Grove', 'light'],
-  ['dark', 'Pine', 'dark'],
-  ['coast', 'Coast', 'light'],
-  ['midnight', 'Midnight', 'dark'],
-  ['sandstone', 'Sandstone', 'light'],
-  ['graphite', 'Graphite', 'dark'],
-  ['plum', 'Plum', 'dark'],
-  ['alpine', 'Alpine', 'light'],
-  ['ember', 'Ember', 'dark'],
-  ['lagoon', 'Lagoon', 'dark'],
-  ['orchid', 'Orchid', 'light'],
+  ['s2-obsidian', 'S2 Huyền Mặc', 'dark'],
+  ['s2-foxfire', 'S2 Chu Sa · Foxfire', 'dark'],
+  ['s2-xuan', 'S2 Tuyên Chỉ · Paper', 'light'],
+  ['s2-mirror', 'S2 Kính Giới · Mirror', 'dark'],
+  ['s2-jade', 'S2 Côn Lôn · Jade', 'dark'],
   ['contrast', 'High contrast', 'dark'],
 ]
 const valid = (id) => id === 'system' || choices.some(([value]) => value === id)
-const storageKey = 'tree-theme'
+const storageKey = 's2-tree-theme'
 
 export function setupThemes() {
   const root = document.documentElement
@@ -30,7 +24,7 @@ export function setupThemes() {
   try {
     saved = localStorage.getItem(storageKey)
   } catch {}
-  let selected = valid(urlTheme) ? urlTheme : valid(saved) ? saved : 'system'
+  let selected = valid(urlTheme) ? urlTheme : valid(saved) ? saved : 's2-obsidian'
   let preview = null
 
   for (const [id, name] of choices) {
@@ -45,7 +39,7 @@ export function setupThemes() {
     grid.append(button)
   }
   const buttons = [...picker.querySelectorAll('[data-choice]')]
-  const system = () => (media.matches ? 'dark' : 'light')
+  const system = () => (media.matches ? 's2-obsidian' : 's2-xuan')
   const resolve = (id) => choices.find(([value]) => value === (id === 'system' ? system() : id))
   function render() {
     const [id, , scheme] = resolve(preview || selected)

@@ -1,5 +1,8 @@
+import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
+import { eucalypts } from './plants/australian-trees.js'
 import { bushLeaves } from './plants/bushes.js'
+import { countryLeaves } from './plants/countries/index.js'
 import { colombiaLeaves } from './plants/colombia.js'
 import { kutchLeaves } from './plants/kutch.js'
 import { arboretumLeaves } from './plants/arboretum.js'
@@ -16,11 +19,55 @@ const fan = (width, fingers, split) => ({ width, fingers, split })
 export const foliageProfiles = {
   ...kutchLeaves,
   ...colombiaLeaves,
+  ...countryLeaves,
   ...floraLeaves,
   ...bushLeaves,
   ...specimenLeaves,
   ...arboretumLeaves,
   'Wollemi Pine': spray(0.391, 15, 0.09),
+  // Dedicated S2 dark-fantasy botanical leaf profiles for crisp close-up venation & silhouettes.
+  'Immortal Flat-Peach Tree': simple(0.185, 'lance', 14, 24),
+  'Nine-Tails Blood Wutong': { width: 0.58, lobes: 5, depth: 0.44, tooth: 0.026, palm: 'broad' },
+  'Kunlun Cliff Pine': spray(0.42, 8, 0.48, 3),
+  'Kunlun Sky-Piercing Pine': spray(0.41, 9, 0.46, 3),
+  'Yellow Springs Ghost Willow': simple(0.11, 'lance', 18, 32, 0.12),
+  'Demon Banyan': simple(0.36, 'ovate', 8),
+  'Heart-Demon Bone Tree': { width: 0.36, pointed: true },
+  'Heavenly Tribulation Tree': { width: 0.58 },
+  'Mirror World Inverted Tree': simple(0.13, 'lance', 15, 0, 0.14),
+  'Resentment Blood Maple': { width: 0.62, lobes: 7, depth: 0.74, tooth: 0.03 },
+  'Millennia Temple Ginkgo': { width: 0.62 },
+  'Netherworld Thorn Spire': simple(0.14, 'pointed', 11, 22, 0.08),
+  'Nirvana Ash-Flame Tree': pinnate(0.42, 8, 12, false),
+  'Muye Battlefield Snag': { width: 0.35, rounded: true },
+  'Qingqiu Fox-Dream Wisteria': { width: 0.51 },
+  'Abyssal Dragon-Scale Cypress': { width: 0.34, scales: true, rows: 10, rise: 0.34 },
+  'Ten-Thousand-Demons Cage Tree': { width: 0.37, pointed: true },
+  'Crimson Thorn Bramble': simple(0.28, 'ovate', 8, 18),
+  'Qingqiu Spirit Azalea': simple(0.27, 'ovate', 8, 12),
+  'Abyssal Moss Bush': simple(0.32, 'obovate', 7, 10),
+  'Yellow-Springs Withered Shrub': simple(0.14, 'lance', 10, 14, 0.08),
+  'Mirror Frost Shrub': simple(0.26, 'pointed', 9, 14),
+  'Tomb Shadow Boxwood': simple(0.31, 'obovate', 7),
+  'Cinnabar Spirit Hydrangea': simple(0.4, 'ovate', 9, 20),
+  'Temple Pillar Cypress': { width: 0.32, scales: true, rows: 11, rise: 0.36 },
+  'Sky-Pillar Ancient Ginkgo': { width: 0.61 },
+  'Ironwood Spirit Fir': spray(0.37, 15, 0.16),
+  'Pale Spirit Poplar': simple(0.46, 'triangle', 7, 18),
+  'Abyssal Spire Cedar': { width: 0.31, scales: true, rows: 12, rise: 0.42 },
+  // Phase 7 S2 bespoke trees (2037-2048).
+  'Cinnabar Blood-Pagoda Tree': pinnate(0.39, 6),
+  'Kunlun Cloud-Dragon Pine': spray(0.42, 8, 0.5, 2),
+  'Netherworld Bone-Banyan': simple(0.35, 'pointed', 9),
+  'Qingqiu Nine-Tail Peach': simple(0.18, 'lance', 14, 24),
+  'Demon-Seal Iron Cypress': { width: 0.3, scales: true, rows: 12, rise: 0.38 },
+  'Frost-Mirror Crystal Willow': simple(0.105, 'lance', 18, 30, 0.11),
+  'Shang-Ruins Scorched Camphor': simple(0.33, 'ovate', 9, 8),
+  'Golden-Lotus Bodhi Tree': simple(0.49, 'cordate', 8, 6),
+  'Blood-Mist Weeping Cherry': { ...simple(0.31, 'pointed', 10, 24), bloom: 0.72 },
+  'Yellow-Springs Corpse-Cedar': { width: 0.32, scales: true, rows: 11, rise: 0.42 },
+  'Yin-Yang Twin-Trunk Plum': { ...simple(0.28, 'pointed', 10, 22), bloom: 0.7 },
+  'Thunder-Cleft Ancient Locust': pinnate(0.38, 6),
   'Bunya Pine': { width: 0.278, scales: true, rows: 14, rise: 0.65 },
   'Cedar of Lebanon': spray(0.354, 8, 0.36, 5),
   'Australian Boab': { width: 0.51, fingers: 5, fingerWidth: 0.45 },
@@ -153,16 +200,16 @@ export const foliageProfiles = {
   'Golden Wattle': simple(0.12, 'obovate', 19, 0, 0.24),
   'Mediterranean Olive': simple(0.135, 'ellipse', 9, 0, 0.05),
   Kauri: simple(0.18, 'strap', 11),
-  'Coconut Palm': simple(0.048, 'strap', 8, 0, 0.11),
-  'Canary Island Date Palm': simple(0.052, 'lance', 9, 0, 0.04),
-  'Cuban Royal Palm': simple(0.045, 'strap', 9, 0, 0.09),
+  'Coconut Palm': simple(0.048, 'strap', 11, 0, 0.146),
+  'Canary Island Date Palm': simple(0.058, 'lance', 8, 0, 0.065),
+  'Cuban Royal Palm': simple(0.044, 'strap', 11, 0, 0.145),
   'Açaí Palm': simple(0.041, 'strap', 7, 0, 0.14),
-  'Date Palm': simple(0.048, 'lance', 8, 0, 0.07),
-  'Chilean Wine Palm': simple(0.056, 'strap', 10),
+  'Date Palm': simple(0.049, 'lance', 9, 0, 0.041),
+  'Chilean Wine Palm': simple(0.067, 'strap', 12, 0, 0.058),
   "Dragon's Blood Tree": simple(0.065, 'sword', 9),
   'Joshua Tree': simple(0.063, 'sword', 8, 31),
   'Cabbage Tree': simple(0.057, 'strap', 11, 0, 0.06),
-  'Monkey Puzzle': simple(0.24, 'scale', 6),
+  'Monkey Puzzle': simple(0.285, 'scale', 8),
   'Paraná Pine': simple(0.15, 'scale', 9),
   'English Oak': { width: 0.35, rounded: true },
   'Northern Red Oak': { width: 0.37, pointed: true },
@@ -208,23 +255,23 @@ export const foliageProfiles = {
   'Great Basin Bristlecone Pine': spray(0.31, 6, 0.26, 5),
   'Swiss Stone Pine': spray(0.39, 5, 0.43, 5),
   'Mexican Weeping Pine': spray(0.31, 7, 0.61, 3),
-  'Bismarck Palm': fan(0.76, 23, 0.21),
-  'California Fan Palm': fan(0.79, 25, 0.35),
-  'Windmill Palm': fan(0.76, 21, 0.48),
-  'Doum Palm': fan(0.81, 19, 0.44),
+  'Bismarck Palm': fan(0.76, 33, 0.36),
+  'California Fan Palm': fan(0.79, 30, 0.43),
+  'Windmill Palm': fan(0.76, 26, 0.63),
+  'Doum Palm': fan(0.81, 21, 0.46),
   'African Baobab': { width: 0.58, fingers: 7 },
   'Grandidier’s Baobab': { width: 0.59, fingers: 9 },
   Kapok: { width: 0.57, fingers: 7 },
   'Silk Floss Tree': { width: 0.58, fingers: 5 },
-  'Tasmanian Tree Fern': { width: 0.16, pairs: 13 },
-  'Silver Tree Fern': { width: 0.14, pairs: 16 },
+  'Tasmanian Tree Fern': { width: 0.154, pairs: 17 },
+  'Silver Tree Fern': { width: 0.126, pairs: 19 },
   'American Tulip Tree': { width: 0.55 },
   'Eastern Redbud': { width: 0.52 },
   'Golden Chain Tree': { width: 0.51 },
   'Sea Grape': { width: 0.55 },
   Ginkgo: { width: 0.62 },
-  'Traveller’s Tree': { width: 0.18 },
-  'Quiver Tree': { width: 0.119 },
+  'Traveller’s Tree': { width: 0.143 },
+  'Quiver Tree': { width: 0.141 },
 }
 // Use a complete reference for a user-selected family. Species sources
 // keep their own geometry and finer botanical choices in both detail levels.
@@ -289,9 +336,18 @@ export function foliageProfile(p) {
     profile.blade = donor
     if (p.margin === 'entire') profile.tooth = 0
   }
+  if (native && evergreenPresets[donor] && (!p.leafForm || p.leafForm === 'native')) {
+    profile.blade = donor
+    if (shape === 'frond' || shape === 'lance') profile.petiole = 0.027
+  }
   if (native && petioles[donor] && (!p.leafForm || p.leafForm === 'native')) {
     profile.blade = donor
     profile.petiole = petioles[donor]
+  }
+  if (native && eucalypts[donor] && shape === 'lance' && (!p.leafForm || p.leafForm === 'native')) {
+    profile.blade = donor
+    profile.petiole ??= 0.105
+    profile.bend = Math.max(0.15, profile.bend ?? 0)
   }
   if (native && ['needle', 'pine', 'scale'].includes(shape)) {
     const shoot = branchletProfile(donor, presets[donor])

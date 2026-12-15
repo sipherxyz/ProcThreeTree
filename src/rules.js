@@ -1,7 +1,10 @@
+import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
+import { australianDefaults } from './plants/australian-trees.js'
 import { arboretumPresets } from './plants/arboretum.js'
 import {
   bladeDefaults,
+  barkKeys,
   designerDefaults,
   designerOptions,
   designerLimits,
@@ -11,18 +14,25 @@ import {
 import { finish } from './plants/finishes.js'
 import { specimenPresets } from './plants/specimens.js'
 import { naturePresets, isNature, natureLimits, natureRecipe } from './nature/catalog.js'
+import { countryNature } from './plants/countries/index.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
+import { epiphyteSettings } from './epiphyte-settings.js'
 import { growthSettings } from './growth-settings.js'
 import {
   bushPresets,
   kutchPresets,
   colombiaPresets,
+  countryPresets,
   plantPresets,
   plantKind,
   plantVariants,
   cardLayouts,
 } from './plants/catalog.js'
 import { resolveSpecies } from './plants/kutch.js'
+import { extremeDefaults, extremeLimits } from './extreme.js'
+import { emissionDefaults, emissionLimits, emissionOptions } from './emission.js'
+import { s2Presets, s2TreeRecords, s2DefaultSpecies } from './s2-presets.js'
+import { s2FloraTrees, s2FloraShrubs, s2FloraNature, s2FloraRecords } from './s2-flora.js'
 // Lengths other than height and radius are relative to a 10 m specimen.
 const base = {
   seed: 334,
@@ -37,6 +47,7 @@ const base = {
   radius: 0.36,
   bend: 0.46,
   flare: 0.65,
+  surfaceRoots: 0,
   branches: 17,
   start: 0.27,
   spread: 0.51,
@@ -59,9 +70,22 @@ const base = {
   variation: 0.6,
   resolution: 512,
   barkResolution: 0,
+  windAngle: 0,
+  ...extremeDefaults,
+  ...emissionDefaults,
 }
 // Nature meshes in regional additions retain their place in release order.
 const { Thor, Frailejón, 'Páramo Bamboo': paramoBamboo, ...originalNaturePresets } = naturePresets
+// These entries are interleaved with the trees in append-only country order.
+for (const { name } of countryNature) delete originalNaturePresets[name]
+// S2 fungi/mold presets are appended after all upstream presets so 0..1361 order stays intact.
+const s2FloraNaturePresets = {}
+for (const { name } of s2FloraNature) {
+  if (Object.hasOwn(originalNaturePresets, name)) {
+    s2FloraNaturePresets[name] = originalNaturePresets[name]
+    delete originalNaturePresets[name]
+  }
+}
 export const presets = {
   'English Oak': {
     bark: '#796955',
@@ -2234,6 +2258,19 @@ export const presets = {
   ...colombiaPresets,
   Frailejón,
   'Páramo Bamboo': paramoBamboo,
+  ...countryPresets,
+  ...Object.fromEntries(
+    [...s2TreeRecords, ...s2FloraRecords]
+      .sort((a, b) => a.id - b.id)
+      .map((r) => [
+        r.name,
+        s2Presets[r.name] ??
+          s2FloraShrubs[r.name] ??
+          s2FloraTrees[r.name] ??
+          s2FloraNaturePresets[r.name],
+      ])
+      .filter(([, p]) => p),
+  ),
 }
 const sources = []
 for (const [name, p] of Object.entries(presets)) {
@@ -2245,10 +2282,14 @@ for (const [name, p] of Object.entries(presets)) {
     ...specimenPresets[name],
     ...arboretumPresets[name],
     ...broadleaves[name]?.defaults,
+    ...evergreenPresets[name],
+    ...australianDefaults[name],
   }
 }
 export const limits = {
   ...designerLimits,
+  ...extremeLimits,
+  ...emissionLimits,
   leafOpacity: [0, 1],
   frondWidth: [0.4, 1.6],
   frondArch: [0.3, 1.5],
@@ -2256,23 +2297,24 @@ export const limits = {
   coastalExposure: [0, 1],
   windAngle: [0, 360],
   seed: [0, 999999],
-  lean: [-0.4, 0.4],
-  irregularity: [0, 1],
+  lean: [-1.2, 1.2],
+  irregularity: [0, 2],
   weathering: [0, 1],
   spots: [0, 1],
-  height: [3, 30],
-  radius: [0.08, 0.9],
-  bend: [0, 1],
-  flare: [0, 1.5],
+  height: [2, 45],
+  radius: [0.05, 2.2],
+  bend: [0, 2.5],
+  flare: [0, 3],
+  surfaceRoots: [0, 2.5],
   branches: [5, 56],
   start: [0.04, 0.65],
-  spread: [0.08, 0.8],
-  lift: [0, 1],
-  twist: [0, 1],
+  spread: [0.06, 1.4],
+  lift: [-0.5, 1.5],
+  twist: [0, 2.5],
   forks: [3, 10],
-  density: [0, 1.8],
-  leafSize: [0.08, 0.4],
-  droop: [0, 1],
+  density: [0, 2.4],
+  leafSize: [0.05, 0.75],
+  droop: [-0.5, 2.2],
   ridges: [0.1, 2],
   barkScale: [0.45, 2.5],
   scars: [0, 1],
@@ -2320,7 +2362,9 @@ export const options = {
     'citrus',
   ],
   ...designerOptions,
+  ...emissionOptions,
   leafSource: ['native', ...sources.sort()],
+  barkSource: ['native', ...sources],
   habit: plantVariants.tree,
   resolution: [128, 256, 512, 1024, 2048],
   barkResolution: [0, 256, 512, 1024, 2048],
@@ -2338,8 +2382,18 @@ export function plantLimits(species, key) {
 // Two-needle Pinyon is a Pinus listed without "Pine" in its common name.
 export const pinePreset = (species) => species.endsWith(' Pine') || species === 'Two-needle Pinyon'
 
+export function barkPreset(species, barkSource) {
+  const donor = rules({ species: barkSource === 'native' ? species : barkSource })
+  return { barkSource, ...Object.fromEntries(barkKeys.map((k) => [k, donor[k]])) }
+}
+
 export function rules(input = {}) {
-  if (isNature(input.species)) return natureRecipe(input, options)
+  if (isNature(input.species)) {
+    const nr = natureRecipe(input, options)
+    if (input.customLeafAtlas && typeof input.customLeafAtlas === 'object')
+      nr.customLeafAtlas = input.customLeafAtlas
+    return nr
+  }
   if (isRock(input.species)) return rockRules(input, options)
   const name = resolveSpecies(input.species)
   const species = Object.hasOwn(presets, name) ? name : 'English Oak'
@@ -2348,6 +2402,8 @@ export function rules(input = {}) {
   // Depth-writing alpha cutout is the default. Explicit values below one
   // still select blended foliage in the viewer and glTF exports.
   if (woody && (!plantKind[species] || pinePreset(species))) r.leafOpacity = 1
+  if (woody && sources.includes(input.barkSource))
+    Object.assign(r, barkPreset(species, input.barkSource))
   // A sparse leafSource recipe gets the same blade as the inspector's source picker.
   if (woody && input.leafSource && sources.includes(input.leafSource)) {
     const donor = presets[input.leafSource]
@@ -2390,8 +2446,14 @@ export function rules(input = {}) {
   ) {
     r.leafRoughness = 0.31 + 0.29 * r.roughness
   }
+  if (!plantKind[species] && input.epiphytes != null && input.epiphytes !== false)
+    r.epiphytes = epiphyteSettings(input.epiphytes)
   if (!plantKind[species] && input.growth != null && input.growth !== false)
     r.growth = growthSettings(input.growth)
+  if (input.customBarkAtlas && typeof input.customBarkAtlas === 'object')
+    r.customBarkAtlas = input.customBarkAtlas
+  if (input.customLeafAtlas && typeof input.customLeafAtlas === 'object')
+    r.customLeafAtlas = input.customLeafAtlas
   return r
 }
 export function random(seed) {

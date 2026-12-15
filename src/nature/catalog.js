@@ -1,6 +1,8 @@
 import { addCollections } from './collections.js'
 import { colombiaNature } from '../plants/colombia.js'
 import { thor } from '../plants/kutch.js'
+import { countryNature } from '../plants/countries/index.js'
+import { s2FloraNature } from '../s2-flora.js'
 
 // Append-only. Distances in metres. A collection suggests scene uses, not a range map.
 // The first two groups span 24 arid plants, the next two span 24 bamboo and tropicals.
@@ -285,8 +287,8 @@ group('climbers','Vines and climbers','climber','asia','garden woodland',[
 nextId = 568
 addCollections((...args) => group(...args, newGroups))
 
-// Standalone nature meshes in the later regional collections.
-for (const item of [thor, ...colombiaNature]) {
+// Standalone nature meshes in the later regional collections and S2 flora.
+for (const item of [thor, ...colombiaNature, ...countryNature, ...s2FloraNature]) {
   entries.push(item)
   nature[item.name] = item
 }
@@ -350,6 +352,8 @@ export const naturePresets = Object.fromEntries(
 export const props = Object.fromEntries(
   entries.filter((m) => isScenery(m.kind)).map((m) => [m.name, makePreset(m)]),
 )
+const defaultEmissiveModes = ['none', 'fissures', 'tips', 'veins', 'spores', 'rim', 'full']
+const defaultEmissiveTargets = ['auto', 'trunk', 'branches', 'leaves', 'organs', 'fungi', 'all']
 function makePreset(m) {
   return {
     species: m.name,
@@ -364,13 +368,21 @@ function makePreset(m) {
     leaf: m.leaf,
     tips: m.tips,
     roughness:
-      m.kind === 'shore' && !['drift', 'wrackline', 'barnacle'].includes(m.form)
+      m.roughness ??
+      (m.kind === 'shore' && !['drift', 'wrackline', 'barnacle'].includes(m.form)
         ? 0.35
         : ['aquatic', 'marine', 'succulent', 'epiphyte', 'berry'].includes(m.kind) || m.form === 'bubble'
           ? 0.49
-          : 0.76,
+          : 0.76),
     veins: 0.74,
     variant: 'natural',
+    emissiveMode: m.emission?.emissiveMode ?? 'none',
+    emissiveTarget: m.emission?.emissiveTarget ?? 'auto',
+    emissiveColor: m.emission?.emissiveColor ?? '#e84a36',
+    emissiveIntensity: m.emission?.emissiveIntensity ?? 0,
+    emissiveCoverage: m.emission?.emissiveCoverage ?? 0.3,
+    emissivePulse: m.emission?.emissivePulse ?? 0.4,
+    emissiveThreshold: m.emission?.emissiveThreshold ?? 0.55,
   }
 }
 export const natureLimits = {
@@ -381,6 +393,10 @@ export const natureLimits = {
   roughness: [0.18, 1],
   veins: [0, 1],
   seed: [0, 999999],
+  emissiveIntensity: [0, 6],
+  emissiveCoverage: [0.05, 1],
+  emissivePulse: [0, 2],
+  emissiveThreshold: [0, 1],
 }
 export function natureRecipe(input, options) {
   const p = { ...(naturePresets[input.species] ?? props[input.species]) }
@@ -392,7 +408,14 @@ export function natureRecipe(input, options) {
       if (!Number.isFinite(value)) throw Error('Invalid ' + key)
       p[key] = Math.min(range[1], Math.max(range[0], key === 'seed' ? Math.round(value) : value))
     } else {
-      const choices = key === 'variant' ? natureVariants[nature[p.species].kind] : options[key]
+      const choices =
+        key === 'variant'
+          ? natureVariants[nature[p.species].kind]
+          : key === 'emissiveMode'
+            ? (options.emissiveMode ?? defaultEmissiveModes)
+            : key === 'emissiveTarget'
+              ? (options.emissiveTarget ?? defaultEmissiveTargets)
+              : options[key]
       if (
         choices ? !choices.includes(value) : typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)
       )

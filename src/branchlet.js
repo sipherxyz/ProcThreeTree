@@ -24,6 +24,22 @@ const designs = {
   'Giant Sequoia': ['sequoia', 0.84, 12, 1.96, 1.38, 16],
   'Western Larch': ['larch', 0.63, 35, 0.72, 0.96, 7],
   'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
+  'Italian Cypress': ['cypress', 0.342, 4.7, 1.06, 0.97, 10],
+  'Monterey Cypress': ['cypress', 0.486, 5.5, 1.22, 1.22, 12],
+  'Japanese Hemlock': ['fir', 0.574, 18, 0.894, 1.05, 11],
+  'Japanese Fir': ['fir', 0.563, 32, 1.233, 0.977, 9],
+  'Sacred Fir': ['fir', 0.538, 28, 0.991, 0.954, 8],
+  'Pacific Silver Fir': ['fir', 0.468, 24, 1.056, 0.92, 9],
+  'Eastern Redcedar': ['cypress', 0.361, 4.4, 1.2, 1.12, 11],
+  'Atlantic White Cedar': ['fan', 0.347, 4.3, 1.14, 0.953, 9],
+  'Alaska Yellow Cedar': ['fan', 0.41, 5.9, 1.18, 1.24, 13],
+  'Siberian Fir': ['fir', 0.53, 26, 0.855, 0.9, 9],
+  'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
+  // S2 Fengshen / East-Asian dark-fantasy conifer branchlet profiles
+  'Temple Pillar Cypress': ['cypress', 0.42, 5.2, 1.15, 1.08, 11],
+  'Abyssal Dragon-Scale Cypress': ['cypress', 0.46, 5.6, 1.24, 1.16, 12],
+  'Ironwood Spirit Fir': ['fir', 0.58, 30, 1.12, 0.96, 9],
+  'Abyssal Spire Cedar': ['spur', 0.68, 34, 0.96, 0.9, 9],
 }
 
 export function branchletProfile(name, preset) {
@@ -54,23 +70,24 @@ export function branchletShoot(p, profile, tile) {
     buds = []
   const larch = layout === 'larch',
     fir = layout === 'fir',
-    fan = layout === 'fan'
+    cypress = layout === 'cypress',
+    fan = layout === 'fan' || cypress
   const spur = layout === 'spur' || larch,
     whorl = layout === 'whorl',
     ranks = layout === 'ranks'
   const sequoia = layout === 'sequoia'
   const awl = layout === 'awl' || sequoia
   const opposite = layout === 'opposite'
-  const feather = opposite || layout === 'alternate' || layout === 'coastal'
+  const feather = opposite || layout === 'alternate' || layout === 'coastal' || layout === 'yew'
   const density = (profile.pairs ?? 10) / (whorl || spur ? 6 : 14)
   const rise = profile.rise ?? 0.34
   const bend = (profile.bend ?? 0) + jitter() * (ranks ? 0.085 : 0.16)
   const peak = 0.96 * length - size * (whorl ? 1.05 : ranks ? 0.4 : 1)
   const leader = (t) =>
     new Vector3(
-      span * (bend * t + (ranks ? 0.24 : 0.085) * sin(PI * t)),
+      span * (bend * t + (ranks ? 0.24 : 0.095) * sin(PI * t)),
       peak * t,
-      span * (fan ? -0.34 * t * t : t * t * 0.21 - 0.07 * t),
+      span * (fan ? -0.36 * t * t + 0.08 * sin(PI * t) : t * t * 0.24 - 0.08 * t + 0.065 * sin(PI * t)),
     )
   const phase = rand() * PI * 2
   function twig(a, b, main, start, end) {
@@ -81,18 +98,22 @@ export function branchletShoot(p, profile, tile) {
     const face = side.clone().cross(axis)
     const radius = (main ? 0.0037 : 0.0024) * (1 - 0.46 * end) * (fan ? 0.48 : 1)
     stems.push({ a, b, radius, green: (fan || sequoia) && (!main || end > 0.46) })
-    if (end === 1 && (whorl || spur || fir)) buds.push({ b, dir: axis, radius: radius * 1.6 })
+    if (end === 1 && (whorl || spur || fir || layout === 'yew'))
+      buds.push({ b, dir: axis, radius: radius * 1.6 })
     const angle = phase + start * 19
     function blade(root, azimuth, tilt, reach, age) {
       const radial = side.clone().multiplyScalar(cos(azimuth)).addScaledVector(face, sin(azimuth))
       const dir = radial.multiplyScalar(cos(tilt)).addScaledVector(axis, sin(tilt))
       const tip = root.clone().addScaledVector(dir, reach)
+      // Give every needle/blade natural 3D longitudinal arch & subtle outward cupping
+      const archLift = reach * (awl ? -0.14 : whorl ? 0.11 : fan ? 0.045 : 0.068)
       const mid = spur
         ? null
         : root
             .clone()
-            .lerp(tip, 0.51)
-            .addScaledVector(axis, reach * (awl ? -0.13 : whorl ? 0.08 : 0.035))
+            .lerp(tip, 0.5)
+            .addScaledVector(axis, archLift)
+            .addScaledVector(face, reach * (0.028 * sin(azimuth)))
       const light = 0.23 + 0.49 * age + 0.18 * dir.z + jitter() * 0.18
       needles.push({ a: root, b: tip, mid, light, radius: width * (0.92 + 0.13 * rand()), flat: !spur })
     }
@@ -108,7 +129,7 @@ export function branchletShoot(p, profile, tile) {
         const root = a.clone().lerp(b, t)
         const reach = size * (0.59 + 0.42 * sin(PI * age) ** 0.72) * (1 + 0.09 * jitter())
         const pitch = rise + 0.51 * age ** 6 + 0.07 * jitter()
-        const roll = (layout === 'coastal' ? 0.29 : 0.13) * jitter()
+        const roll = (layout === 'coastal' ? 0.29 : layout === 'yew' ? 0.185 : 0.13) * jitter()
         const sign = i % 2 ? PI : 0
         blade(root, sign + roll, pitch, reach, age)
         if (opposite) blade(root, PI - sign - roll, pitch, reach * (0.98 + 0.055 * jitter()), age)
@@ -126,8 +147,8 @@ export function branchletShoot(p, profile, tile) {
           blade(
             socket,
             az + (facePair ? PI / 2 : 0),
-            (facePair ? 1.07 : 0.8) + rise * 0.65,
-            size * (facePair ? 0.81 : 1) * (1 + jitter() * 0.09),
+            (cypress ? 0.98 : facePair ? 1.07 : 0.8) + rise * 0.65,
+            size * (facePair && !cypress ? 0.81 : 1) * (1 + jitter() * 0.09),
             end,
           )
       }
@@ -246,7 +267,8 @@ export function branchletShoot(p, profile, tile) {
       }
     }
   }
-  const count = ranks ? -1 : opposite ? forks / 2 : forks ? forks + Math.floor(rand() * 2) : 0
+  const laterals = cypress && p.scaleRows != null ? p.scaleRows : forks
+  const count = ranks ? -1 : opposite ? forks / 2 : laterals ? laterals + Math.floor(rand() * 2) : 0
   for (let i = 0; i <= count; i++) {
     const t = i === count ? 1 : 0.1 + (0.72 * (i + 0.42 + 0.17 * jitter())) / count
     const node = leader(t)
@@ -259,6 +281,9 @@ export function branchletShoot(p, profile, tile) {
         node.y + (peak - node.y) * (0.25 + 0.32 * rand()),
         node.z + span * (fan ? 0.09 * jitter() - 0.14 : 0.36 * jitter() + 0.08),
       )
+      // The scale pairs wrap a rounded cypress spray. Alternate the side
+      // shoots out of plane, keeping the flattened redcedar fan unchanged.
+      if (cypress) tip.z += ((i % 3) - 1) * 0.56 * span
       // Short secondaries grow from actual points on the lateral. Split
       // the parent there so their origins remain attached at every scale.
       if (opposite) {
@@ -298,7 +323,7 @@ export function branchletShoot(p, profile, tile) {
           const end = fork.clone().lerp(tip, reach)
           end.x += flank * (tip.y - node.y) * (0.135 + 0.08 * rand())
           end.y -= flank * (tip.x - node.x) * 0.16
-          end.z += (fan ? 0.048 : 0.31) * span * jitter()
+          end.z += (cypress ? 0.24 : fan ? 0.048 : 0.31) * span * jitter()
           if (sequoia) {
             // Short, thick sprays carry the overlapping awl leaves. Split
             // their support at each socket to avoid a detached outer tip.
@@ -374,4 +399,96 @@ export function branchletShoot(p, profile, tile) {
   }
   const triangles = 8 * stems.length + 24 * buds.length + needles.length * (spur ? 4 : 12)
   return { stems, needles, buds, triangles, span, length, needleScale: shootLength(p, kind) / length }
+}
+
+// Sculpt standard 3x3 foliage cards (stride = 9, 8 tris/card) into curved 3D blades
+// with subtle midrib cupping and longitudinal gravity arch while preserving exact vertex
+// count, indices, UVs, wind weights, and LOD stride. Runs at most once per geometry.
+export function sculptFoliageCards(geometry, leaves, p) {
+  if (!geometry || !leaves || !p || p.asset || p.planes) return
+  if (geometry.userData?.s2CardsSculpted) return
+  const pos = geometry.attributes?.position
+  const norm = geometry.attributes?.normal
+  if (!pos || !norm) return
+  const stride = geometry.userData?.bladeStride ?? Math.round(pos.count / leaves)
+  if (stride !== 9 || pos.count < leaves * 9) return
+
+  // Scale gently down if the recipe already applied strong custom leafCup/leafFold/leafCurl
+  const existing = Math.abs(p.leafCup ?? 0) + Math.abs(p.leafFold ?? 0) + Math.abs(p.leafCurl ?? 0)
+  const damp = existing > 0.35 ? 0.42 : existing > 0.1 ? 0.72 : 1.0
+  const baseCup = (0.14 + Math.min(0.12, Math.abs(p.droop ?? 0) * 0.08)) * damp
+  const baseArch = (0.11 + Math.min(0.14, Math.max(0, p.droop ?? 0) * 0.09)) * damp
+
+  const pArr = pos.array
+  const nArr = norm.array
+  const root = new Vector3()
+  const tip = new Vector3()
+  const left = new Vector3()
+  const right = new Vector3()
+  const dir = new Vector3()
+  const side = new Vector3()
+  const upN = new Vector3()
+  const v = new Vector3()
+  const vn = new Vector3()
+
+  for (let c = 0; c < leaves; c++) {
+    const base = c * 9
+    // 3x3 grid order in grow.js: row j=0..2 (y=0, 0.5, 1), col i=0..2 (x=-1, 0, +1)
+    // Center root = base + 1, center tip = base + 7, mid-left = base + 3, mid-right = base + 5
+    root.fromArray(pArr, (base + 1) * 3)
+    tip.fromArray(pArr, (base + 7) * 3)
+    left.fromArray(pArr, (base + 3) * 3)
+    right.fromArray(pArr, (base + 5) * 3)
+
+    dir.subVectors(tip, root)
+    const len = dir.length()
+    if (!(len > 1e-4) || !Number.isFinite(len)) continue
+    dir.divideScalar(len)
+
+    side.subVectors(right, left)
+    const spanW = side.length() * 0.5
+    if (!(spanW > 1e-4) || !Number.isFinite(spanW)) continue
+    side.divideScalar(spanW * 2)
+
+    upN.crossVectors(side, dir)
+    const nLen = upN.length()
+    if (!(nLen > 1e-4)) continue
+    upN.divideScalar(nLen)
+
+    // Deterministic subtle per-card organic variation in cup & arch
+    const jitter = Math.sin(c * 12.9898 + (p.seed ?? 0) * 0.13)
+    const cup = baseCup * (0.85 + 0.25 * jitter)
+    const arch = baseArch * (0.85 - 0.2 * jitter)
+
+    for (let j = 1; j < 3; j++) {
+      // Keep base row (j = 0, y = 0) strictly pinned to its branch/twig anchor
+      // so LOD quad reductions and getLeafTransforms anchors remain exact.
+      const y = j * 0.5 // 0.5, 1.0
+      const archOffset = len * arch * (sin(PI * y) * 0.58 - y * y * 0.42)
+      for (let i = 0; i < 3; i++) {
+        const x = i - 1 // -1, 0, +1
+        const idx = (base + j * 3 + i) * 3
+        const cupOffset = spanW * cup * (x * x) * y
+        const lift = cupOffset + archOffset
+        pArr[idx] += upN.x * lift
+        pArr[idx + 1] += upN.y * lift
+        pArr[idx + 2] += upN.z * lift
+
+        // Tilt vertex normal cleanly to catch raking sunlight across the cupped blade
+        vn.fromArray(nArr, idx)
+        vn.addScaledVector(side, -x * cup * 1.15)
+        vn.addScaledVector(dir, (y - 0.45) * arch * 1.35)
+        const vl = vn.length()
+        if (vl > 1e-5 && Number.isFinite(vl)) {
+          vn.divideScalar(vl)
+          nArr[idx] = vn.x
+          nArr[idx + 1] = vn.y
+          nArr[idx + 2] = vn.z
+        }
+      }
+    }
+  }
+  pos.needsUpdate = true
+  norm.needsUpdate = true
+  geometry.userData = { ...geometry.userData, s2CardsSculpted: true }
 }

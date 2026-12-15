@@ -26,6 +26,7 @@ function partition(plan, adaptive) {
 }
 
 function batchFor(tree, instances, atlas) {
+  tree.syncEmission?.()
   const matrices = new Float32Array(instances.length * 16)
   const colours = new Float32Array(instances.length * 4)
   const matrix = new T.Matrix4(),
@@ -97,6 +98,8 @@ export function assembleForest(plan, models, atlases) {
       stats.meshlets += ((part.geometry.meshlets?.descriptors.length ?? 0) * instances.length) / 4
   }
   if (atlases) forest.updateLOD = distanceUpdates(forest)
+  forest.hasEmission = () => models.some((tree) => tree?.hasEmission?.())
+  forest.updateEmission = (time) => models.forEach((tree) => tree?.updateEmission?.(time))
   forest.updateWind = (time, strength, options) =>
     models.forEach((tree) => tree?.updateWind(time, strength, options))
   forest.dispose = () => {

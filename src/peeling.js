@@ -4,7 +4,7 @@ import { peeling } from './designer.js'
 
 // Each hanging sheet starts on an actual trunk grid edge. Append open strips
 // after the branch graph so their indices cannot change twig attachments.
-export function peelBark(p, wood, grids, links) {
+export function peelBark(p, wood, grids, links, setWoodPart, worldTile = p.barkScale * 1.05) {
   if (!peeling.has(p.barkType) || !p.peelAmount || !p.peelLift || grids[0] < 10) return 0
   const rng = random(p.seed + 80731),
     [segments, sides] = grids
@@ -38,8 +38,10 @@ export function peelBark(p, wood, grids, links) {
       .normalize()
     const fraction = (fibre ? 0.19 : paper ? 0.89 : 0.66) * (0.69 + 0.3 * rng())
     const shade = new Color(1.16, 0.95, 0.73).multiplyScalar(0.72 + rng() * 0.55)
+    const attachT = row / segments
+    const stripSeed = ((i + 1) * 0.61803398875) % 1
     grids.push(rows, cols, 4)
-    links.push(0, row / segments, 0)
+    links.push(0, attachT, 0)
     for (let j = 0; j <= rows; j++) {
       const q = j / rows
       for (let k = 0; k <= cols; k++) {
@@ -63,10 +65,11 @@ export function peelBark(p, wood, grids, links) {
           )
         if (p.habit !== 'uprooted') point.y = Math.max(0.001, point.y)
         const u = wood.uv[2 * a] + width * (wood.uv[2 * b] - wood.uv[2 * a])
-        const v = wood.uv[2 * a + 1] - (len * z) / p.barkScale
+        const v = wood.uv[2 * a + 1] - (len * z) / Math.max(0.15, worldTile)
         const n = normal.multiplyScalar(cos(angle)).addScaledVector(axis, sin(angle)).normalize()
         wood.vertex(point, n, u, v, shade)
         const cur = wood.count - 1
+        if (setWoodPart) setWoodPart(cur, 0, attachT, stripSeed)
         if (j && k) wood.quad(cur - cols - 2, cur - 1, cur, cur - cols - 1)
       }
     }

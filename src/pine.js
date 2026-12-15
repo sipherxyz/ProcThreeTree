@@ -13,6 +13,7 @@ const reach = {
   'Jack Pine': 34,
   'Great Basin Bristlecone Pine': 24,
   'Swiss Stone Pine': 72,
+  'Mexican Blue Pine': 83,
   'Mexican Weeping Pine': 190,
   'Maritime Pine': 165,
   'Aleppo Pine': 87,
@@ -50,6 +51,9 @@ const reach = {
   'Korean Pine': 94,
   'Chir Pine': 255,
   'Dwarf Stone Pine': 55,
+  'Kunlun Cliff Pine': 108,
+  'Kunlun Sky-Piercing Pine': 115,
+  'Kunlun Cloud-Dragon Pine': 112,
 }
 
 export function pineProfile(name, preset) {

@@ -1,18 +1,36 @@
 import { geometryKeys, leafMapKeys, barkMapKeys } from '../src/designer.js'
+import { extremeKeys } from '../src/extreme.js'
 import { conditionMaterial } from '../src/conditions.js'
+import { autumnMix } from '../src/autumn.js'
 import { growthParameters } from '../src/growth.js'
 import * as T from 'three'
 import { meshAtlas } from '../src/plants/catalog.js'
 import { grow } from '../src/grow.js'
 import { generateMaps, createMaps } from '../src/maps.js'
 
+// Pure Worker/Node-safe signature matching editor/custom-leaves.js (avoids CSS imports in Worker).
+function atlasCacheSignature(atlas) {
+  if (!atlas || typeof atlas !== 'object') return ''
+  return ['albedo', 'normal', 'orm']
+    .map((key) => {
+      const slot = atlas[key]
+      if (!slot) return ''
+      if (typeof slot === 'string')
+        return `${key}:${slot.length}:${slot.slice(0, 24)}:${slot.slice(-16)}`
+      return `${key}:${slot.id ?? `${slot.width || 0}x${slot.height || 0}`}`
+    })
+    .filter(Boolean)
+    .join(',')
+}
+
 // Dependency lists are also the cache keys. A change to a colour that influences
 // vertex tint must invalidate geometry as well as the corresponding texture.
 const fields = {
   geometry:
-    'species seed habit variant planes coastalExposure windAngle detail bark barkType barkScale scars development leanZ height radius bend lean flare branches start spread lift twist forks irregularity density leafSize droop shape leaf tips variation weathering',
-  bark: 'species seed resolution barkResolution bark barkType barkDevelopment ridges roughness weathering lichen scars',
-  leaf: 'species seed resolution shape leaf tips spots veins',
+    'species seed habit variant planes coastalExposure windAngle detail bark barkType barkScale scars development leanZ height radius bend lean flare surfaceRoots branches start spread lift twist forks irregularity density leafSize droop shape leaf tips variation weathering ' +
+    extremeKeys.join(' '),
+  bark: 'species seed resolution barkResolution bark barkType barkDevelopment ridges roughness weathering lichen scars emissiveMode emissiveTarget emissiveColor emissiveThreshold emissiveCoverage',
+  leaf: 'species seed resolution shape leaf tips spots veins emissiveMode emissiveTarget emissiveColor emissiveThreshold emissiveCoverage',
 }
 export const parts = Object.keys(fields)
 export function partKey(part, recipe) {
@@ -34,7 +52,18 @@ export function partKey(part, recipe) {
     if (part === 'bark') return 'cutout'
     const keys =
       part === 'leaf'
-        ? ['species', 'seed', 'resolution', 'roughness', 'veins']
+        ? [
+            'species',
+            'seed',
+            'resolution',
+            'roughness',
+            'veins',
+            'emissiveMode',
+            'emissiveTarget',
+            'emissiveColor',
+            'emissiveThreshold',
+            'emissiveCoverage',
+          ]
         : [
             'species',
             'detail',
@@ -47,11 +76,17 @@ export function partKey(part, recipe) {
             'leaf',
             'tips',
           ]
-    return 'nature|' + keys.map((k) => recipe[k]).join('|')
+    const customSig =
+      part === 'leaf' && recipe.customLeafAtlas
+        ? '|ca:' + atlasCacheSignature(recipe.customLeafAtlas)
+        : ''
+    return 'nature|' + keys.map((k) => recipe[k]).join('|') + customSig
   }
   if (part === 'bark' && recipe.planes) return 'cutout'
   recipe = growthParameters(recipe)
   if (part !== 'geometry') recipe = conditionMaterial(recipe)
+  // Later autumn edits change vertex colours only. Reuse the leaf atlas.
+  if (part === 'leaf' && recipe.autumn) recipe = { ...recipe, autumn: autumnMix(recipe) }
   const keys =
     fields[part] +
     (recipe.planes
@@ -73,7 +108,17 @@ export function partKey(part, recipe) {
       .map((k) =>
         part === 'bark' && k === 'resolution' ? recipe.barkResolution || recipe.resolution : recipe[k],
       )
-      .join('|') + (part === 'geometry' && recipe.growth ? '|' + JSON.stringify(recipe.growth) : '')
+      .join('|') +
+    (part === 'geometry' && recipe.growth ? '|' + JSON.stringify(recipe.growth) : '') +
+    (recipe.epiphytes && part !== 'bark'
+      ? '|mounts' + (part === 'geometry' ? JSON.stringify(recipe.epiphytes) : '')
+      : '') +
+    (part === 'bark' && recipe.customBarkAtlas
+      ? '|ca:' + atlasCacheSignature(recipe.customBarkAtlas)
+      : '') +
+    (part === 'leaf' && recipe.customLeafAtlas
+      ? '|ca:' + atlasCacheSignature(recipe.customLeafAtlas)
+      : '')
   )
 }
 
@@ -96,7 +141,8 @@ export function packGeometry(g, transfer) {
 
 export function packMaps(maps, transfer) {
   const data = {}
-  for (const [name, texture] of Object.entries(maps)) data[name] = transfer(texture.image.data)
+  for (const [name, texture] of Object.entries(maps))
+    if (texture?.image?.data) data[name] = transfer(texture.image.data)
   if (maps.albedo.mipmaps.length)
     data.mips = maps.albedo.mipmaps.slice(1).map((mip) => transfer(mip.data))
   return data

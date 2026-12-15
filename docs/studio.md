@@ -70,6 +70,14 @@ Open **LODs → Collision** on an individual tree. Choose **Trunk** for ground m
 
 [Open the age controls](https://samg-coder.github.io/ProcThreeTree/?age=12). Turn on **Shape → Tree growth**, select a site and press **Grow**. Pause to edit or export a particular year. Switch growth off to return to your original settings. [See the controls, site comparisons and limits](growth.md).
 
+## Surface roots
+
+Choose a tree, open **Shape → Roots** and select **Inspect roots**. **Root flare** controls the widening at the foot of the trunk. **Surface roots** sets how far the roots extend along the ground. Start at zero to see the compact base, then increase it to 0.8 to see the same roots spread and fork. The seed determines which roots stay nearly flush with the ground. **Frame tree** returns to the full tree.
+
+Compare **River Red Gum** (0.27) with **Moreton Bay Fig** (0.84) to see how root spread and buttresses interact. To open a specific inspection, append `?species=River+Red+Gum&view=roots&surfaceRoots=0.27` to the editor URL. With no value supplied, the roots view uses 0.8.
+
+The recipe saves both settings. Roots share the bark mesh, stay pinned in the wind rig and carry through to mesh LODs and exports. The geometry assumes a flat ground plane at Y = 0. It does not sample terrain. Specialised forms such as palms, tree ferns, mangroves and uprooted trees retain their own root systems.
+
 ## Browser agents and searchable controls
 
 Open **Workspace → WebMCP tools** or **Projects → WebMCP** to inspect the [17 browser commands](webmcp.md). Open a dropdown and type part of a label or group name. Use the arrow keys and Enter, or tap a result. Escape dismisses the picker. The phone layout fits the space above the on-screen keyboard.
@@ -88,7 +96,11 @@ The editor remembers the choice in your browser when local storage is available.
 
 ## Species library
 
-Under **All categories → Regional palettes**, choose [Colombian mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) or [Colombian páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) to isolate the three presets in each habitat. Choose [Colombia](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove) to include the 46 existing plants with updated range tags. [Compare all six additions with the field photos](colombia.md).
+When the filter panel is collapsed, the active filters appear below Search. Select the × on a filter to remove just that condition, or choose **Clear filters** to reset the search and all filters. Favourites stay saved when you clear the filter.
+
+Use [country collections](countries.md) to narrow the library. **All categories → Countries** shows every tagged plant, including crops. **Native range · Kew** shows plants with a native record for that country. **Country additions** shows one of 67 groups from 448 new models. **Ecuador** has [mainland and Galápagos filters](ecuador.md). Select a tree and open **Shape → Epiphytes** to [attach plants to its branches](ecuador.md#attach-plants-to-a-tree). **Madagascar** has [separate filters](madagascar.md) for the six native baobabs and for species recorded as native only in Madagascar. **Brazil biomes** filters [Brazil](brazil.md) by six recorded phytogeographic domains. The number beside each menu item is the unfiltered count. Search and tags can reduce it further.
+
+Under **All categories → Regional palettes**, choose [Colombian mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) or [Colombian páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) to browse three mountain forest presets or eight páramo presets. Choose [Colombia](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove) to see all 194 presets. [Compare the original six additions with the field photos](colombia.md).
 
 Choose **All categories → Regional palettes → Kutch · 13** to browse [Kutch plants](kutch.md). Search for `Khejri` to find the existing *Prosopis cineraria* preset. Saved projects keep the name `Ghaf Tree`.
 
@@ -98,7 +110,7 @@ Choose **All categories → Regional palettes → Kutch · 13** to browse [Kutch
 
 Choose **All categories → All new trees · 295** to browse the [arboretum](arboretum.md). Start with the 24 material studies or choose a regional collection. The original 640 asset IDs are unchanged.
 
-Open **All categories → Nature expansion · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 993 assets is in a named collection.
+Open **All categories → Nature expansion · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 1,441 assets is in a named collection.
 
 For the earliest models, choose **First 101 trees**, **Original trees**, **Original shrubs**, **Original grasses** or **Original wildflowers** in the same menu. Under **Tree categories**, **Fern** shows the two tree ferns. The **Ferns** asset type lists the 16 ground ferns.
 
@@ -120,7 +132,7 @@ Select **Trees**, **Bushes & shrubs**, **Grasses**, **Wildflowers**, **Crops** o
 
 Search by common or botanical name, filter by category or star a favourite. Combine words from names and tags in any order. Try **Australia orchid**, **red fan** or **purple kitchen**. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 993 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 1,441 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 
@@ -335,6 +347,10 @@ Open **Material → Bark structure** to adjust the controls supported by the sel
 
 ### Leaf designer
 
+For autumn foliage, open **Material → Foliage** on an English Oak and set **Autumn progress** to 60%. The upper and outer leaves turn gold in patches before taking on the **Late colour**. Lower it to 0% to restore the original leaves. The same seed keeps the branches, leaf positions and wind unchanged.
+
+These controls are available on broadleaf profiles. Save a recipe or export a GLB to keep the result. The leaf texture gets paler as the colour moves into the mesh, so import both the texture and vertex colours. An OBJ reader that ignores vertex colours will miss the patchwork. The seasonal preview under **Effects** stays temporary.
+
 Open [Workspace → Settings](https://samg-coder.github.io/ProcThreeTree/?view=settings) or **Export → Foliage settings** to store default opacity for pines and other trees. Both start at 100%. For existing projects with blended leaves, turn on **Always export leaves at 100% (MASK)** to force cutout foliage in GLB, glTF and engine plugin files. [Foliage settings and Godot import results](spruce.md#foliage-opacity)
 
 1. Open **Material → Foliage** and choose a **Leaf source** from the 612 trees and shrubs, or choose a general **Profile**. The tree keeps its branching, leaf colour and bark. **Restore native leaf profile** returns the blade and arrangement to the original species.
@@ -391,13 +407,15 @@ Open [**Effects**](https://samg-coder.github.io/ProcThreeTree/?view=effects) bes
 
 Choose one tile per row. Move its slider to adjust strength. Select the same tile again to remove that layer. The eye button shows the original without clearing the test. **Pause** freezes effect motion while you inspect a detail. Motion starts paused if your device requests reduced motion. Use the arrow keys on the split handle to move it or press **Escape** there to return to a single view. **Clear** removes all three layers.
 
-These are temporary visual tests. They never change a recipe, project link, undo step, mesh, PBR map, viewport PNG or impostor atlas. Reloading clears the test. For a tree condition you want to keep and export, choose **Shape → Growth form**.
+[Export → Sprite & sheet](sprites.md) can bake the selected layers into the sprite. Effects leave the recipe, project link, undo history, mesh, PBR maps, viewport PNG and impostor atlas unchanged. Reloading clears the test. For a condition stored in the recipe, choose **Shape → Growth form**.
 
 Effects run on real-time meshes, LOD previews and lit impostors. Forest, Compare, Path trace and impostor diagnostic views suspend them. An impostor uses its captured colours, normals and depth to estimate leaf coverage. It cannot reveal branches hidden by the foliage when it was baked. Use Mesh to inspect individual leaves and branches.
 
 ## Preview and export
 
-For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.7.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
+For 2D games, open **Export → Textures & images → Sprite & sheet**. Choose a single image, wind animation or directional views. Set the frame resolution, resize filter, style and target engine. [Preview and import the exported sheet](sprites.md).
+
+For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.12.1). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
 
 Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](exports.md#roblox-studio).
 
@@ -415,9 +433,11 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 
 ### Export a single asset
 
+Focus **Export** and press the down arrow to open the menu. Use the up and down arrows to move between actions, Enter to select one and Escape to return to **Export**. Expand **Misc** for the additional file formats.
+
 **Export → Misc → Leaf transforms** downloads a JSON file of the current tree’s attachment IDs and transforms for each mesh LOD. **Shape → Custom leaves** previews a drawn blade or an imported GLB or OBJ. [Read the custom leaves guide](custom-leaves.md) for coordinates, sizing and GLB export.
 
-**Export → Wavefront mesh** writes a single OBJ with normals, UVs and vertex colours. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. Keep the unzipped files together. OBJ support for vertex colours and transparency varies by importer. **3D model** writes a binary GLB or self-contained glTF. FBX and the **Misc** formats USDZ, PLY and STL also use the selected profile’s LOD 0. Use **Export → Viewport** in mesh mode for a transparent PNG.
+**Export → Wavefront mesh** writes a single OBJ with normals, UVs and vertex colours. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. Keep the unzipped files together. OBJ support for vertex colours and transparency varies by importer. **3D model · Binary** writes a GLB and **3D model · JSON** writes a self-contained glTF. FBX and the **Misc** formats USDZ, PLY and STL also use the selected profile’s LOD 0. Use **Export → Viewport** in mesh mode for a transparent PNG.
 
 For an animated tree in Unity, Unreal or Godot, choose **Engine plugins**. For a full source mesh with Nanite enabled on import, choose **Unreal Nanite**. Both actions write `.treegen` files. The Blender add-on also accepts the **Misc → BlenderCLI** `.ptt` format. See [engine setup, wind controls and format limits](engines.md).
 
@@ -432,3 +452,43 @@ For fruit, blossoms or whole wildflower patches, export **Close-up · 3D**. [See
 | **H** | Toggle the sidebars |
 | **Ctrl** or **Cmd** + **Z** | Undo a recipe edit |
 | **Ctrl** or **Cmd** + **Shift** + **Z** | Redo |
+
+## S2 Phong Thần Bảng Edition
+
+S2 TreeGen Studio extends the procedural studio with a dark-fantasy East Asian flora workflow built for *Huli: Nine Tails of Vengeance* (Unreal Engine 5.8).
+
+### Non-destructive S2 Curated Library
+
+The Asset library opens on **S2 · All Curated Preferred** (203 assets), surfacing 52 bespoke S2 mythic presets (34 mythic and ancient trees, 7 eerie shrubs, and 11 fungi, mold, and forest-dressing props) alongside curated East Asian and fantasy species while keeping all 1,441 upstream world assets intact.
+
+- Switch the category picker to **Full Library · All World Assets** in one click to browse all 1,493 assets, or narrow by **S2 · Phong Thần Showcase (Bespoke)** (mythic trees, tall pillars, bushes/shrubs, and fungi/moss clusters), **S2 · Emotion Biomes (Thất Tình & Kính Giới)**, or **S2 Preferred · East Asian & Fantasy Flora**.
+- All original presets, seeds, and URL links remain intact and backward compatible.
+
+### S2 Curated Multi-Layer Forest Scenes
+
+Switch to **Forest** in the top toolbar to enter curated S2-only dark-fantasy forest scenes with ecologically stratified **Canopy**, **Understory**, and **Floor** layers, custom S2 soil/ground presets, atmospheric ink-mist lighting, and live HDR Spirit Emission.
+
+- Switch scenes in one click from **S2 Curated Forest Scenes**: **Huyết Lâm** (Blood Wutong Grove, default), **Hoàng Tuyền** (Yellow Springs Deadwood), **Côn Lôn** (Celestial Cliff Pines), **Thanh Khâu** (Fox-Dream Sanctuary), **Kính Giới** (Mirror World Abyss), and **Yêu Lâm** (Ten-Thousand Demons Woods).
+- Choose **Library filter (manual)** (or click any habitat/tag filter) to return to manual forest species selection at any time.
+
+### S2 Extreme & Mythic Morphs
+
+Open **Shape → S2 Extreme & Mythic** to sculpt dark-fantasy silhouettes beyond standard botanical growth.
+
+- Apply one-click archetypes (**Natural**, **Cliff Dragon**, **Haunted Claw**, **Demon Cage**, **Tribulation Snag**, **Mirror Invert**) or randomise extreme parameters for rapid exploration.
+- Tune **Spiral torsion**, **Gnarl & kinks**, **Burls & knots**, **Claw hook**, **Split / braided bole**, **Hollow & ribs**, **Deadwood snags**, **Thorns & spikes**, **Hanging tendrils**, **Arched roots**, **Canopy warp**, **Cliff / wind bias**, **Sweep direction**, and **Branch topology**, alongside S2 growth conditions (**S2 · Ancient gnarled**, **S2 · Cliff bonsai**, **S2 · Demon blight**, **S2 · Mirror spectral**).
+
+### S2 Spirit Emission & HDR Bloom
+
+Open **Material → S2 Spirit Emission** (available on trees, shrubs, and nature/fungi assets) to author bioluminescent and supernatural glow.
+
+- Start from a quick preset (**Foxfire Heartwood**, **Spirit Lantern Blooms**, **Mirror Bioluminescence**, **Celestial Veins**, **Abyssal Spore**) or dial **Mode** (`fissures`, `tips`, `veins`, `spores`, `rim`, `full`), anatomical **Target** (`woodPart` routing: `auto`, `trunk`, `branches`, `roots`, `tendrils`, `leaves`, `organs`, `fungi`, `all`), colour, HDR intensity, pulse speed, threshold, and coverage.
+- Toggle **HDR Bloom** in the bottom viewport toolbar for the alpha-safe 6-mip additive bloom pass.
+- Exporting **3D model · Binary (GLB)** writes `emissiveMap` plus the per-vertex `_S2_EMISSIVE_MASK` attribute so Unreal Engine 5.8 materials reproduce the exact Studio focal zones.
+
+### AAA Botanical Lookdev & Collision Test Lab
+
+- **World-scale UV parity & dual-scale bark PBR:** Bark UVs hold consistent texel density across trunks, collars, and branches with fluted junctions, layered micro/macro bark detail, 3D curved backlit foliage, and sculpted fruits/blossoms.
+- **Lookdev calibration bar:** Switch viewport shading between **PBR**, **UV Checker** (world-scale texel grid), and **Clay Sculpt** (neutral silhouette and junction matcap), or toggle **Backlit 150°** to swing the key light behind the canopy for foliage translucency checks.
+- **Custom PBR Atlas hook:** Open **Material → Custom PBR Atlas (S2 / Megascans)** to load external 2K/4K PNG/JPG/WebP bark or foliage PBR map sets directly onto the active asset.
+- **Collision & Contact Test Lab:** Click the **Collision & Contact Test Lab** shield button in the bottom viewport toolbar to inspect fitted trunk, branch, and foliage colliders, probe clearance with a 1.80 m character capsule, and test solid/brush contact feedback against the live mesh.

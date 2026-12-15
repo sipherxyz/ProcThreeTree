@@ -41,9 +41,6 @@ const nativeBark = {
   'Small-leaved Lime': 'diamond',
   'Golden Ash': 'diamond',
   'American Sycamore': 'lace',
-  'River Red Gum': 'spotted',
-  'Snow Gum': 'spotted',
-  'Spotted Gum': 'spotted',
   'Scribbly Gum': 'scribbly',
   'Fiddle-leaf Fig': 'fine',
   Lancewood: 'fine',
@@ -100,7 +97,8 @@ export function structure(type, field, settings) {
     let channel = 0,
       lift = 0,
       stain = 0,
-      fleck = 0
+      fleck = 0,
+      edgeWear = 0
     // Directional cracks, cross fractures and their raised shoulders.
     switch (treatment) {
       case 'fluted': {
@@ -111,9 +109,10 @@ export function structure(type, field, settings) {
         const fold = cut(flutes - 0.23, 0.22)
         const line = clamp((wrinkle + 0.065 * grit - 0.76) * 7)
         const mottling = noise(x, y, period(13), period(16))
-        channel = 0.18 * line + (horn ? 0.28 : 0.104) * fold
-        lift = (horn ? 0.39 : 0.14) * (flutes - 0.5) + 0.039 * wrinkle
-        stain = 0.24 * (flutes - 0.5) + 0.153 * (mottling - 0.5) - 0.117 * line
+        channel = 0.21 * line + (horn ? 0.31 : 0.12) * fold
+        lift = (horn ? 0.42 : 0.16) * (flutes - 0.5) + 0.045 * wrinkle
+        stain = 0.24 * (flutes - 0.5) + 0.153 * (mottling - 0.5) - 0.13 * line
+        edgeWear = cut(flutes - 0.62, 0.24) * 0.35 + cut(wrinkle - 0.72, 0.09) * 0.22
         if (pattern === 'Fever Tree' || pattern === 'Blue Palo Verde')
           stain += 0.12 * cut(mottling - 0.68, 0.19)
         break
@@ -129,10 +128,11 @@ export function structure(type, field, settings) {
           pattern === 'Red Maple'
             ? cut(cells(x, y, period(15), period(4)), 0.25) * clamp(0.37 - 1.45 * drift)
             : 0
-        channel = 0.38 * dash + crack
-        lift = 0.13 * lip + 0.12 * (stripe - 0.5) + 0.06 * grain
-        stain = (satin ? 0.55 : 0.136) * (stripe - 0.5) + lip * (satin ? 0.4 : 0.17) - 0.26 * dash
+        channel = 0.42 * dash + crack
+        lift = 0.15 * lip + 0.12 * (stripe - 0.5) + 0.06 * grain
+        stain = (satin ? 0.55 : 0.136) * (stripe - 0.5) + lip * (satin ? 0.42 : 0.19) - 0.28 * dash
         fleck = lip
+        edgeWear = 0.55 * lip + 0.25 * cut(crack - 0.2, 0.2)
         break
       }
       case 'curled': {
@@ -140,31 +140,30 @@ export function structure(type, field, settings) {
         const layer =
           noise(x, y, period(maple ? 11 : 18), period(maple ? 9 : 13)) + 0.17 * chip + 0.074 * grit
         const phase = layer * 2.92
-        const seam = cut(ridge(phase), 0.26)
-        const flap = cut(ridge(phase - 0.105), 0.21)
-        channel = 0.61 * seam
-        lift = 0.24 * (phase - floor(phase)) + 0.122 * flap
-        stain = 0.63 * (layer - 0.5) + 0.21 * flap - 0.19 * seam
+        const seam = cut(ridge(phase), 0.24)
+        const flap = cut(ridge(phase - 0.105), 0.2)
+        channel = 0.66 * seam
+        lift = 0.26 * (phase - floor(phase)) + 0.15 * flap
+        stain = 0.63 * (layer - 0.5) + 0.23 * flap - 0.22 * seam
         fleck = clamp(1.6 * layer - 0.32)
+        edgeWear = 0.78 * flap
         break
       }
       case 'patchy': {
         // Overlapping islands of shed bark. Use a separate low-frequency
         // field for the age of the exposed skin, so spots have several tones.
-        const plane = pattern === 'American Sycamore',
-          spotted = pattern === 'Spotted Gum'
+        const plane = pattern === 'American Sycamore'
         const track = pattern === 'Scribbly Gum'
         const patch =
-          noise(x, y, period(plane ? 8 : spotted ? 15 : 9), period(plane || spotted ? 11 : 5)) +
-          0.119 * chip +
-          0.042 * grit
+          noise(x, y, period(plane ? 8 : 9), period(plane ? 11 : 5)) + 0.119 * chip + 0.042 * grit
         const stage = clamp(patch) * 3.99
-        const lip = cut(ridge(stage), 0.22)
+        const lip = cut(ridge(stage), 0.2)
         const tone = floor(stage) / 3
-        channel = 0.133 * lip
-        lift = 0.129 * tone + 0.065 * lip
+        channel = 0.16 * lip
+        lift = 0.145 * tone + 0.08 * lip
         stain = (tone - 0.5) * (track ? 0.29 : plane ? 0.64 : 0.57) + 0.12 * drift
         fleck = tone
+        edgeWear = 0.6 * lip
         if (track) {
           // Sinuous, interrupted galleries wander across pale inner bark.
           const path =
@@ -174,7 +173,7 @@ export function structure(type, field, settings) {
             0.28 * grain
           const ink = cut(ridge(path), 0.095) * clamp((noise(s, t, period(9), period(7)) - 0.45) * 9)
           stain -= 0.68 * ink
-          channel += 0.31 * ink
+          channel += 0.34 * ink
         }
         break
       }
@@ -183,35 +182,40 @@ export function structure(type, field, settings) {
           oak = pattern === 'Northern Red Oak',
           diamond = pattern === 'Golden Ash'
         const seam = cells(
-          x + 0.011 * chip,
+          x + 0.013 * chip + 0.005 * grain,
           y,
           period(oak ? 14 : shag ? 20 : 17),
           period(shag ? 4 : diamond ? 9 : 5),
         )
         const cutout = noise(x, y, period(37), period(7)) + 0.11 * grit
-        const stripe = clamp((cutout - 0.69) * 7)
-        const rim = cut(seam - 0.26, 0.23)
-        channel = clamp(0.89 * cut(seam, shag ? 0.24 : 0.32) + 0.26 * stripe)
-        lift = 0.177 * rim + 0.15 * grain + 0.1 * (cutout - 0.5)
+        const stripe = clamp((cutout - 0.67) * 7.5)
+        const rim = cut(seam - 0.24, 0.21)
+        const crossCheck = cut(ridge(v * 2.0 + 0.35 * chip + 0.15 * drift), 0.11) * (1 - cut(seam, 0.25))
+        channel = clamp(0.92 * cut(seam, shag ? 0.23 : 0.31) + 0.28 * stripe + 0.22 * crossCheck)
+        lift = 0.21 * rim + 0.16 * grain + 0.11 * (cutout - 0.5)
         stain = (oak ? 0.37 : 0.18) * (cutout - 0.45) + 0.15 * grain
+        edgeWear = clamp(0.72 * rim + 0.35 * crossCheck)
         if (shag) {
           const split =
-            cut(ridge(t * period(9) + 0.67 * grain + 0.14 * chip), 0.31) * clamp(1.18 * cutout)
-          channel += 0.53 * split
-          lift += 0.16 * split
+            cut(ridge(t * period(9) + 0.67 * grain + 0.14 * chip), 0.29) * clamp(1.18 * cutout)
+          channel += 0.56 * split
+          lift += 0.19 * split
+          edgeWear = clamp(edgeWear + 0.55 * split)
         }
         // Interrupted pale ridges on Northern Red Oak.
-        if (oak) stain += 0.24 * rim * clamp(1.3 * cutout)
-        if (diamond) channel = max(channel, 0.41 * cut(ridge(u + 0.73 * grain + v), 0.26))
+        if (oak) stain += 0.26 * rim * clamp(1.3 * cutout)
+        if (diamond) channel = max(channel, 0.44 * cut(ridge(u + 0.73 * grain + v), 0.25))
         break
       }
       case 'fine-grain': {
         const crack = cells(x, y, period(28), period(9))
         const slit = noise(s, t + 0.01 * grain, period(28), period(118))
-        const dash = clamp((slit - 0.78) * 8)
-        channel = 0.39 * cut(crack, 0.16) * clamp(0.58 + 0.93 * drift) + 0.19 * dash
-        lift = 0.09 * grain + 0.051 * chip
-        stain = -0.2 * dash + 0.12 * grain + 0.19 * (face - 0.5)
+        const dash = clamp((slit - 0.77) * 8.5)
+        const shoulder = cut(crack - 0.14, 0.14)
+        channel = 0.43 * cut(crack, 0.15) * clamp(0.58 + 0.93 * drift) + 0.21 * dash
+        lift = 0.11 * grain + 0.06 * chip + 0.08 * shoulder
+        stain = -0.22 * dash + 0.12 * grain + 0.19 * (face - 0.5)
+        edgeWear = 0.42 * shoulder
         break
       }
       case 'Silver Birch':
@@ -227,11 +231,12 @@ export function structure(type, field, settings) {
           smooth = pattern === 'Himalayan Birch'
         const lenticel = noise(s, yy, period(smooth ? 11 : aspen ? 28 : 17), period(134))
         const dash = clamp((lenticel + 0.078 * chip - (aspen ? 0.77 : 0.735)) * 9)
-        lift = 0.047 * cut(lenticel - 0.71, 0.09) + 0.025 * chip
+        lift = 0.052 * cut(lenticel - 0.71, 0.09) + 0.025 * chip
         if (aspen) {
           const eye = clamp(sample.wound + sample.core)
-          channel = 0.26 * dash + 0.39 * eye
+          channel = 0.28 * dash + 0.42 * eye
           stain = -0.29 * dash - 0.54 * eye - 0.21 * sample.collar
+          edgeWear = 0.35 * sample.collar
           break
         }
         // Staggered sheets expose cinnamon underbark on River Birch and
@@ -252,10 +257,11 @@ export function structure(type, field, settings) {
         const edge = cut(sheet - tear, 0.053)
         const lip = cut(sheet - tear + 0.07, 0.086)
         const dark = smooth ? 0.12 : river ? 0.19 : mountain ? 0.55 : silver ? 0.51 : 0.19
-        channel = 0.39 * dash + (river ? 0.62 : 0.3) * edge + dark * 0.53 * peeled
-        lift += (river ? 0.22 : smooth ? 0.036 : 0.11) * lip - 0.067 * peeled
-        stain = -dark * peeled - 0.3 * dash + 0.1 * lip - 0.047 + 0.12 * (sheet - 0.5)
+        channel = 0.42 * dash + (river ? 0.66 : 0.34) * edge + dark * 0.56 * peeled
+        lift += (river ? 0.24 : smooth ? 0.04 : 0.13) * lip - 0.072 * peeled
+        stain = -dark * peeled - 0.3 * dash + 0.12 * lip - 0.047 + 0.12 * (sheet - 0.5)
         fleck = peeled
+        edgeWear = 0.82 * lip
         break
       }
       case 'Ginkgo':
@@ -270,22 +276,24 @@ export function structure(type, field, settings) {
         const bald = pattern === 'Bald Cypress',
           ginkgo = pattern === 'Ginkgo'
         const grooves = cells(
-          x,
+          x + 0.008 * grain,
           y,
           period(giant ? 10 : dawn ? 19 : bald ? 22 : ginkgo ? 16 : 14),
           period(ginkgo ? 5 : bald ? 4 : 2),
         )
-        const seam = cut(grooves, giant ? 0.43 : bald ? 0.24 : 0.32)
+        const seam = cut(grooves, giant ? 0.42 : bald ? 0.24 : 0.31)
+        const shoulder = cut(grooves - 0.28, 0.24)
         const ribs = noise(
           x + 0.006 * chip,
           y,
           period(ginkgo ? 34 : giant ? 77 : 96),
           period(dawn ? 13 : 7),
         )
-        const split = cut(ribs - 0.78, 0.17)
-        channel = clamp(0.91 * seam + 0.33 * split)
-        lift = 0.14 * cut(grooves - 0.31, 0.3) + (ginkgo ? 0.17 : 0.34) * (ribs - 0.5)
-        stain = 0.18 * grain + 0.26 * (ribs - 0.5) - 0.08 * seam
+        const split = cut(ribs - 0.76, 0.16)
+        channel = clamp(0.94 * seam + 0.36 * split)
+        lift = 0.19 * shoulder + (ginkgo ? 0.19 : 0.37) * (ribs - 0.5)
+        stain = 0.18 * grain + 0.26 * (ribs - 0.5) - 0.11 * seam
+        edgeWear = clamp(0.68 * shoulder + 0.35 * cut(ribs - 0.68, 0.12))
         break
       }
       case 'European Larch':
@@ -299,41 +307,59 @@ export function structure(type, field, settings) {
           period(fine ? 24 : flaky ? 19 : 14),
           period(fine ? 17 : flaky ? 10 : 6),
         )
-        const scaleEdge = cut(plate, flaky ? 0.21 : 0.29)
+        const scaleEdge = cut(plate, flaky ? 0.21 : 0.28)
+        const scaleRim = cut(plate - 0.22, 0.19)
         const flake = clamp((noise(x, y, period(14), period(21)) + 0.1 * grit - 0.61) * 7)
-        channel = clamp(scaleEdge * 0.91 + 0.27 * flake)
-        lift = 0.16 * face + 0.11 * chip + (flaky ? 0.21 : 0.09) * cut(plate - 0.24, 0.21)
+        channel = clamp(scaleEdge * 0.93 + 0.29 * flake)
+        lift = 0.17 * face + 0.12 * chip + (flaky ? 0.24 : 0.12) * scaleRim
         fleck = flake
-        stain = 0.24 * grain + 0.16 * chip - 0.17 * flake
+        stain = 0.24 * grain + 0.16 * chip - 0.18 * flake
+        edgeWear = clamp(0.76 * scaleRim + 0.25 * flake)
         break
       }
       case 'block': {
         const col = u + 0.21 * grain + 0.06 * chip
         const cross = v + 0.54 * noise(Math.floor(col) / w, y, w, 3) + 0.075 * chip
-        channel = max(cut(ridge(col), 0.25), cut(ridge(cross), 0.21))
-        lift = 0.18 * min(ridge(col), ridge(cross))
+        const rCol = ridge(col),
+          rCross = ridge(cross)
+        const minR = min(rCol, rCross)
+        channel = max(cut(rCol, 0.24), cut(rCross, 0.2))
+        lift = 0.22 * minR + 0.12 * cut(minR - 0.24, 0.18)
+        edgeWear = cut(minR - 0.23, 0.17) * 0.85
         break
       }
       case 'diamond': {
         const a = ridge(u + v + 0.49 * noise(x, y, w, h)),
           b = ridge(u - v + 0.45 * grain + 0.36 * noise(x, y, w, 4))
-        channel = max(cut(a, 0.36) * clamp(1.1 + 1.14 * grain), cut(b, 0.31) * clamp(0.98 - 1.13 * chip))
-        lift = 0.24 * a * b
+        const grooveA = cut(a, 0.34) * clamp(1.12 + 1.14 * grain)
+        const grooveB = cut(b, 0.3) * clamp(0.98 - 1.13 * chip)
+        channel = max(grooveA, grooveB)
+        const rim = max(cut(a - 0.32, 0.2), cut(b - 0.28, 0.18)) * (1 - 0.5 * channel)
+        lift = 0.27 * a * b + 0.13 * rim
+        edgeWear = 0.78 * rim
         break
       }
       case 'cork': {
-        const fissure = cells(x + 0.012 * chip, y, period(10), period(5))
-        const fissure2 = cells(x, y, period(26), period(21))
-        channel = min(1, cut(fissure, 0.31) + 0.54 * cut(fissure2, 0.2))
-        lift = 0.19 * face + 0.22 * grain + 0.2 * chip
-        fleck = 0.38 * cut(fissure2 - 0.14, 0.095)
+        const fissure = cells(x + 0.015 * grain + 0.01 * chip, y, period(13), period(4))
+        const fissure2 = cells(x + 0.008 * chip, y, period(28), period(11))
+        const rim1 = cut(fissure - 0.24, 0.19)
+        const rim2 = cut(fissure2 - 0.15, 0.12)
+        const bridge = 0.65 + 0.45 * clamp(face + 0.35 * grain)
+        channel = min(1, (cut(fissure, 0.26) + 0.52 * cut(fissure2, 0.17)) * bridge)
+        lift = 0.21 * face + 0.24 * grain + 0.22 * chip + 0.15 * rim1
+        fleck = 0.42 * rim2
+        edgeWear = clamp(0.75 * rim1 + 0.42 * rim2)
         break
       }
       case 'reticulate': {
-        const net = cells(x + 0.021 * sin(y * PI * 4), y, period(17), period(5))
-        const fork = cells(x, y, period(28), period(8))
-        channel = max(cut(net, 0.27), cut(fork, 0.17) * (0.53 + 0.65 * grain))
-        lift = 0.2 * cut(net - 0.24, 0.26)
+        const net = cells(x + 0.021 * sin(y * PI * 4) + 0.011 * grain, y, period(19), period(4))
+        const fork = cells(x + 0.006 * chip, y, period(31), period(8))
+        const rim = cut(net - 0.21, 0.21)
+        const subRim = cut(fork - 0.14, 0.12)
+        const bridge = 0.62 + 0.48 * clamp(face + 0.32 * drift)
+        channel = max(cut(net, 0.24) * bridge, cut(fork, 0.15) * (0.52 + 0.65 * grain))
+        lift = 0.25 * rim + 0.1 * subRim + 0.08 * (face - 0.5)
+        edgeWear = clamp(0.8 * rim + 0.36 * subRim)
         break
       }
       case 'ironbark':
@@ -346,36 +372,49 @@ export function structure(type, field, settings) {
           shag = type === 'shaggy',
           box = type === 'box'
         const len = shag ? 2 : box ? 8 : iron ? 4 : 3
-        const seam = cells(x, y, period(iron ? 17 : shag ? 10 : box ? 23 : 31), period(len))
-        const fibres = noise(x + 0.002 * grit, y, period(string ? 118 : 64), period(string ? 4 : 9))
-        const tear = cut(ridge((shag ? 1 : 3) * v + 0.5 * grain + 0.1 * chip), shag ? 0.29 : 0.18)
-        channel = cut(seam, iron ? 0.38 : box ? 0.24 : 0.2)
+        const seam = cells(
+          x + 0.006 * chip,
+          y,
+          period(iron ? 17 : shag ? 10 : box ? 23 : 31),
+          period(len),
+        )
+        const fibres = noise(x + 0.003 * grit, y, period(string ? 118 : 64), period(string ? 4 : 9))
+        const tear = cut(ridge((shag ? 1 : 3) * v + 0.5 * grain + 0.1 * chip), shag ? 0.28 : 0.18)
+        const seamRim = cut(seam - (iron ? 0.34 : 0.21), 0.19)
+        channel = cut(seam, iron ? 0.37 : box ? 0.24 : 0.2)
         if (iron) {
-          channel = clamp(channel + 0.3 * cut(fibres - 0.41, 0.18) + 0.26 * tear)
-          lift = 0.26 * face + 0.12 * chip
-          stain = -0.16 + 0.2 * grain
+          channel = clamp(channel + 0.33 * cut(fibres - 0.41, 0.18) + 0.28 * tear)
+          lift = 0.29 * face + 0.14 * chip + 0.15 * seamRim
+          stain = -0.17 + 0.2 * grain
+          edgeWear = clamp(0.8 * seamRim + 0.3 * tear)
         } else if (box) {
-          channel = max(channel, 0.65 * tear)
-          lift = 0.16 * chip + 0.12 * fibres
+          channel = max(channel, 0.68 * tear)
+          lift = 0.18 * chip + 0.14 * fibres + 0.1 * seamRim
           stain = 0.1 * grain + 0.11 * face
+          edgeWear = clamp(0.65 * seamRim + 0.45 * tear)
         } else if (shag) {
-          channel = max(channel, tear * (0.65 + grain * 0.66))
-          lift = 0.33 * (v + 0.5 * grain - floor(v + 0.5 * grain)) + 0.19 * face
-          fleck = 0.64 * tear
+          channel = max(channel, tear * (0.68 + grain * 0.66))
+          lift = 0.35 * (v + 0.5 * grain - floor(v + 0.5 * grain)) + 0.21 * face
+          fleck = 0.66 * tear
+          edgeWear = clamp(0.75 * tear + 0.4 * seamRim)
         } else {
           const loose = cut(fibres - 0.53, string ? 0.12 : 0.24)
-          lift = (string ? 0.49 : 0.29) * (fibres - 0.5) + 0.09 * face
-          channel = clamp(channel * (string ? 0.62 : 0.35) + 0.37 * loose)
+          lift = (string ? 0.52 : 0.32) * (fibres - 0.5) + 0.11 * face + 0.09 * seamRim
+          channel = clamp(channel * (string ? 0.64 : 0.38) + 0.39 * loose)
           stain = string ? 0.31 * grain + 0.22 * loose : 0.14 * face
+          edgeWear = clamp(0.55 * seamRim + 0.42 * loose)
         }
         break
       }
       case 'scaly': {
         const q = u + 0.26 * sin(v * 2 * PI)
-        const lip = ridge(v + 0.39 * ridge(q) ** 2 + 0.22 * chip)
-        channel = max(cut(lip, 0.26), 0.62 * cut(ridge(q), 0.23))
-        lift = 0.19 * face + 0.17 * cut(lip - 0.32, 0.31)
+        const rq = ridge(q)
+        const lip = ridge(v + 0.39 * rq * rq + 0.22 * chip)
+        const lipRim = cut(lip - 0.28, 0.24)
+        channel = max(cut(lip, 0.25), 0.64 * cut(rq, 0.22))
+        lift = 0.21 * face + 0.21 * lipRim
         stain = 0.14 * cos(2 * PI * v)
+        edgeWear = clamp(0.84 * lipRim + 0.35 * cut(rq - 0.21, 0.18))
         break
       }
       case 'satin':
@@ -386,12 +425,13 @@ export function structure(type, field, settings) {
         const pore = clamp((lines + 0.08 * grit - 0.7) * 8)
         const rim = cut(lines - 0.7, 0.092)
         const strength = type === 'smooth' ? 0.17 : type === 'satin' ? 0.68 : 1
-        lift = strength * (0.1 * rim + 0.071 * noise(x, yy, 6, period(148))) + 0.065 * grain
-        channel = pore * 0.46 * strength
+        lift = strength * (0.12 * rim + 0.075 * noise(x, yy, 6, period(148))) + 0.065 * grain
+        channel = pore * 0.48 * strength
         stain =
           type === 'satin'
             ? 0.23 * noise(x, yy, 3, period(92)) - 0.18 * pore
             : 0.12 * drift - 0.22 * pore * strength
+        edgeWear = 0.45 * rim * strength
         break
       }
       default: {
@@ -406,24 +446,28 @@ export function structure(type, field, settings) {
               0.18 * chip +
               0.07 * grit
         const terrace = pattern * (type === 'lace' ? 6 : sheet ? 3 : 4)
-        const boundary = cut(ridge(terrace), sheet ? 0.37 : 0.2)
+        const rt = ridge(terrace)
+        const boundary = cut(rt, sheet ? 0.35 : 0.19)
         const layer = clamp((floor(terrace) + 0.5) / 4)
-        channel = boundary * (sheet ? 0.54 : long ? 0.39 : 0.115)
-        lift = (sheet ? 0.3 : long ? 0.18 : 0.062) * layer + 0.12 * cut(ridge(terrace) - 0.27, 0.2)
+        const lip = cut(rt - 0.24, 0.19)
+        channel = boundary * (sheet ? 0.58 : long ? 0.42 : 0.13)
+        lift = (sheet ? 0.32 : long ? 0.2 : 0.07) * layer + 0.15 * lip
         stain = (layer - 0.45) * (pale ? 0.32 : long ? 0.87 : 1.12)
         fleck = 1 - layer
+        edgeWear = 0.72 * lip
         if (pale) {
           // A wandering larval gallery doubles back in a narrow, broken band.
           const line = u + 0.32 * sin(2 * PI * v) + 0.085 * sin(6 * PI * v) + 0.4 * grain
           const track = cut(ridge(line), 0.1) * clamp((noise(x, y, w, 4) - 0.62) * 10)
           stain -= track * 0.73
-          channel += track * 0.24
+          channel += track * 0.26
         }
       }
     }
     sample.groove = clamp(channel)
-    sample.relief = sample.scar + depth * (lift - 0.56 * channel + 0.1 * (face - 0.5))
+    sample.relief = sample.scar + depth * (lift - 0.58 * channel + 0.11 * (face - 0.5))
     sample.stain = stain
     sample.fleck = fleck
+    sample.edgeWear = edgeWear || cut(channel - 0.22, 0.2) * (1 - 0.45 * channel)
   }
 }

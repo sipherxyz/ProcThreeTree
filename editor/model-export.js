@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, Mesh, Vector3 } from 'three'
+import { computeVertexEmissiveMask, isEmissionActive } from '../src/emission.js'
 
 // Card anchors are retained for LOD generation, even when the base draw
 // replaces them with 3D surfaces. Exclude loose vertices from model files.
@@ -140,6 +141,7 @@ export function objSnapshot(tree) {
   const palettes = tintIslands(g, whole)
   const maps = { ...tree.maps, leaf: {} }
   for (const [name, map] of Object.entries(tree.maps.leaf)) {
+    if (!map?.image) continue
     maps.leaf[name] = { image: tintedImage(map.image, palettes, name === 'albedo', whole) }
   }
   return { recipe: tree.recipe, children, maps }
@@ -194,24 +196,38 @@ export function tangentSpace(geometry) {
 
 // glTF COLOR_0 has a [0, 1] range. TreeGen uses brighter tints for new growth.
 // Compact meshes already own a copy. Clone shared colours only if needed.
-export function gltfGeometry(source, faces) {
+export function attachEmissiveMask(geometry, sourceGeometry, recipe, kind) {
+  if (!isEmissionActive(recipe) || recipe?.asset === 'rock') return geometry
+  // Evaluate using sourceGeometry if geometry dropped joint/woodPart, or geometry itself when aligned.
+  const src =
+    sourceGeometry?.attributes?.position?.count === geometry.attributes.position.count
+      ? sourceGeometry
+      : geometry
+  const mask = computeVertexEmissiveMask(src, recipe, kind)
+  if (mask) geometry.setAttribute('_S2_EMISSIVE_MASK', new BufferAttribute(mask, 1))
+  return geometry
+}
+
+export function gltfGeometry(source, faces, recipe = null, kind = 'bark') {
   const g = visibleGeometry(source, faces)
   let color = g.attributes.color
-  if (!color || color.normalized) return g
-  for (let i = 0; i < color.array.length; i++) {
-    const value = color.array[i]
-    if (value >= 0 && value <= 1) continue
-    if (color === source.attributes.color) {
-      color = color.clone()
-      g.setAttribute('color', color)
+  if (color && !color.normalized) {
+    for (let i = 0; i < color.array.length; i++) {
+      const value = color.array[i]
+      if (value >= 0 && value <= 1) continue
+      if (color === source.attributes.color) {
+        color = color.clone()
+        g.setAttribute('color', color)
+      }
+      color.array[i] = Math.min(1, Math.max(0, value))
     }
-    color.array[i] = Math.min(1, Math.max(0, value))
   }
+  if (recipe) attachEmissiveMask(g, source, recipe, kind)
   return g
 }
 
-export function skinGeometry(source) {
-  const g = gltfGeometry(source, surfaceIndices(source))
+export function skinGeometry(source, recipe = null, kind = 'bark') {
+  const g = gltfGeometry(source, surfaceIndices(source), recipe, kind)
   if (g.attributes.normal === source.attributes.normal)
     g.setAttribute('normal', source.attributes.normal.clone())
   tangentSpace(g)

@@ -17,7 +17,7 @@ import { partKey, prepare, hydrate } from '../editor/parts.js'
 import { plantProject, readProject } from '../editor/projects.js'
 
 test('dated asset library preserves plant IDs and keeps geological filters separate', () => {
-  assert.equal(findSpecies().length, 914)
+  assert.equal(findSpecies().length, 1406)
   assert.equal(findSpecies('rock').length, 0)
   assert.deepEqual(
     ['boulder', 'stone', 'pebble'].map((t) => findRocks(t).length),
@@ -25,7 +25,8 @@ test('dated asset library preserves plant IDs and keeps geological filters separ
   )
   assert.equal(findAssets({ kind: 'rock', tags: ['riverbed'], variant: 'polished' }).length, 6)
   for (const [id, item] of assetCatalog.entries()) {
-    assert.equal(id, item.id)
+    if (id < 1441) assert.equal(id, item.id)
+    else assert.ok(item.id >= 2001, item.name)
     assert.ok(Date.parse(item.createdAt) <= Date.parse(item.updatedAt), item.name)
   }
   for (const key of ['created', 'updated']) {

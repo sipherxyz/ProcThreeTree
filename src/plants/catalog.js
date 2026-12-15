@@ -1,8 +1,15 @@
+import {
+  countryPlants,
+  countryRows,
+  countryTrees,
+  countryShrubs,
+  countryFlowers,
+} from './countries/index.js'
 import { bushRows, bushes } from './bushes.js'
 import { meadowGrasses } from './meadow.js'
 import { colombiaTrees, colombiaGrass, colombiaRows } from './colombia.js'
 import { kutchRows, kutchTrees, kutchShrubs, kutchGrasses } from './kutch.js'
-import { natureVariants, isScenery } from '../nature/catalog.js'
+import { naturePresets, natureVariants, isScenery } from '../nature/catalog.js'
 import { fernCover, fernRows } from './ferns.js'
 import { cropRows, cropCover } from './crops.js'
 import { shrub } from './profiles.js'
@@ -11,6 +18,7 @@ import { regionTrees, regionRows } from './regions.js'
 import { landscapeRows, landscapeTrees } from './landscapes.js'
 import { woodlandRows, woodlandPresets } from './woodlands.js'
 import { canopyRows, canopyPresets } from './canopy.js'
+import { s2FloraShrubDefs } from '../s2-flora.js'
 
 // Scene tags are suggestions for planting, not distribution maps.
 // prettier-ignore
@@ -96,6 +104,10 @@ export const plantVariants = {
     'sapling',
     'old',
     'windswept',
+    'gnarled',
+    'cliff',
+    'blighted',
+    'spectral',
     'winter',
     'dead',
     'charred',
@@ -137,11 +149,15 @@ const trees = {
   ...floraTrees,
   ...kutchTrees,
   ...colombiaTrees,
+  ...countryTrees,
 }
-const allPlants = plantRows.concat(bushRows, kutchRows, colombiaRows)
-export const plantKind = Object.fromEntries(
-  allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
-)
+const allPlants = plantRows.concat(bushRows, kutchRows, colombiaRows, countryRows)
+export const plantKind = {
+  ...Object.fromEntries(
+    allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
+  ),
+  ...Object.fromEntries(Object.keys(s2FloraShrubDefs).map((name) => [name, 'shrub'])),
+}
 export const hasPatchMesh = (name) =>
   ['flower', 'crop', 'fern'].includes(plantKind[name]) ||
   Object.hasOwn(colombiaGrass, name) ||
@@ -167,7 +183,9 @@ export const floweringShape = (s) =>
 export const isCard = (name) => ['grass', 'flower', 'crop', 'fern'].includes(plantKind[name])
 
 export const shrubs = {
+  ...s2FloraShrubDefs,
   ...kutchShrubs,
+  ...countryShrubs,
   ...floraShrubs,
   ...bushes,
   Salal: shrub(1.04, 0.71, 19, 0.383, '#254931', '#ffe1dd', 'bloom', 'bells', 0.58),
@@ -217,6 +235,7 @@ function card(height, spread, leaf, tips, form, count, size, core) {
 export const cover = {
   ...kutchGrasses,
   ...colombiaGrass,
+  ...countryFlowers,
   ...cropCover,
   ...fernCover,
   ...floraCover,
@@ -327,6 +346,11 @@ function plantPreset([name], id) {
   }
   return [name, { ...common, planes: 'star', shape: 'lance', lean: 0, variation: 0.58, radius: 0.005 }]
 }
+export const countryPresets = Object.fromEntries(
+  countryPlants.map(({ name, natureKind }, id) =>
+    natureKind ? [name, naturePresets[name]] : plantPreset([name], id),
+  ),
+)
 export const plantPresets = Object.fromEntries(plantRows.map(plantPreset))
 export const bushPresets = Object.fromEntries(
   bushRows.map((row, i) => plantPreset(row, plantRows.length + i)),

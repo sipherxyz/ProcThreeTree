@@ -9,7 +9,7 @@ layout(location=2) out highp vec4 woodColour;
 uniform vec2 leafDepth;
 `
 const opaque = `
-  woodColour = vec4(sqrt(max(gl_FragColor.rgb,vec3(0.))),1.);
+  woodColour = vec4(max(gl_FragColor.rgb,vec3(0.)),1.);
   gl_FragColor = vec4(0.);
   leafWeight = vec4(0.);
 `
@@ -49,7 +49,9 @@ function makeBuffers() {
     magFilter: T.NearestFilter,
   })
   target.textures[1].format = T.RedFormat
-  target.textures[2].type = T.UnsignedByteType
+  // Keep woodColour as HalfFloatType so HDR emissive bark values (> 1.0) pass
+  // through to the bloom pipeline unclamped without 8-bit quantization.
+  target.textures[2].type = T.HalfFloatType
   const resolve = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
@@ -72,7 +74,7 @@ function makeBuffers() {
         vec4 bark = texture2D(wood,coord);
         if(weight<=0. && bark.a==0.)discard;
         vec3 leaves = sum.rgb/max(weight,1.e-6);
-        gl_FragColor = bark.a>0. ? vec4(mix(bark.rgb*bark.rgb,leaves,sum.a),1.) : vec4(leaves,sum.a);
+        gl_FragColor = bark.a>0. ? vec4(mix(bark.rgb,leaves,sum.a),1.) : vec4(leaves,sum.a);
         // Keep foreground particles depth-tested against the same branches.
         gl_FragDepth = texture2D(woodDepth,coord).r;
         #include <colorspace_fragment>
@@ -105,8 +107,20 @@ export function foliagePass(renderer) {
       source.addEventListener('dispose', () => material.dispose())
     }
     // The editor keeps the same source material on seed and species changes.
-    for (const key of ['opacity', 'alphaTest', 'map', 'normalMap', 'aoMap', 'roughnessMap'])
+    const hadEmissiveMap = Boolean(material.emissiveMap)
+    for (const key of [
+      'opacity',
+      'alphaTest',
+      'map',
+      'normalMap',
+      'aoMap',
+      'roughnessMap',
+      'emissiveIntensity',
+      'emissiveMap',
+    ])
       material[key] = source[key]
+    if (source.emissive && material.emissive) material.emissive.copy(source.emissive)
+    if (hadEmissiveMap !== Boolean(material.emissiveMap)) material.needsUpdate = true
     return material
   }
   return function draw(scene, camera, model) {
@@ -120,19 +134,26 @@ export function foliagePass(renderer) {
       !leaf.isMeshStandardMaterial ||
       !leaf.transparent ||
       leaf.wireframe ||
-      !wood?.material.isMeshStandardMaterial ||
-      renderer.getRenderTarget()
+      !wood?.material.isMeshStandardMaterial
     )
       return renderer.render(scene, camera)
 
     buffers ??= makeBuffers()
     const { target, resolve } = buffers
-    renderer.getViewport(viewport)
-    const ratio = renderer.getPixelRatio()
-    target.setSize(
-      Math.max(1, Math.round(viewport.z * ratio)),
-      Math.max(1, Math.round(viewport.w * ratio)),
-    )
+    const prevTarget = renderer.getRenderTarget()
+    if (prevTarget) {
+      target.setSize(
+        Math.max(1, Math.round(prevTarget.viewport?.z ?? prevTarget.width)),
+        Math.max(1, Math.round(prevTarget.viewport?.w ?? prevTarget.height)),
+      )
+    } else {
+      renderer.getViewport(viewport)
+      const ratio = renderer.getPixelRatio()
+      target.setSize(
+        Math.max(1, Math.round(viewport.z * ratio)),
+        Math.max(1, Math.round(viewport.w * ratio)),
+      )
+    }
     const g = crown.geometry
     if (!g.boundingSphere) g.computeBoundingSphere()
     camera.updateWorldMatrix(true, false)
@@ -169,7 +190,7 @@ export function foliagePass(renderer) {
         renderer.setRenderTarget(target)
         renderer.render(scene, camera)
       } finally {
-        renderer.setRenderTarget(null)
+        renderer.setRenderTarget(prevTarget)
         renderer.setClearColor(clear, alpha)
         scene.background = background
         crown.onBeforeRender = before

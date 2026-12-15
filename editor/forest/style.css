@@ -1,7 +1,6 @@
-body:not(.forest) :is(#forestPanel, #forestBuffers),
+body:not(.forest) :is(#forestPanel, #forestBuffers, #forestGLB),
 body.forest #inspector > :not(#forestPanel, .panelBar, .resizeGrip),
-body.forest #exportMenu button:not(#snap, #forestBuffers),
-body.forest #exportMisc,
+body.forest #exportMenu .assetOnly,
 body.forest :is(.history, #perspective, #grid, #wire, #light) {
   display: none;
 }
@@ -133,6 +132,118 @@ body.forest :is(.history, #perspective, #grid, #wire, #light) {
 }
 #mix > div {
   grid-template-columns: 1.8fr 1fr 46px;
+}
+#mix > div.hasLayer {
+  grid-template-columns: minmax(0, 1.55fr) auto minmax(44px, 0.72fr) 36px;
+  gap: 6px;
+}
+#mix > div.hasLayer > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.s2Layer {
+  font-style: normal;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.s2Layer[data-layer='canopy'] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 12%, var(--base));
+}
+.s2Layer[data-layer='understory'] {
+  color: var(--jade, #52b8a5);
+  border-color: color-mix(in srgb, var(--jade, #52b8a5) 45%, var(--line));
+  background: color-mix(in srgb, var(--jade, #52b8a5) 12%, var(--base));
+}
+.s2Layer[data-layer='floor'] {
+  color: #e37b6c;
+  border-color: color-mix(in srgb, var(--seal, #c9382e) 48%, var(--line));
+  background: color-mix(in srgb, var(--seal, #c9382e) 13%, var(--base));
+}
+.s2ForestScenes {
+  border-bottom: 1px solid var(--line);
+  padding: 13px var(--pad);
+}
+.s2ForestHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.s2ForestHead h3 {
+  margin: 0;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.s2ForestHead small {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+}
+.s2ForestSub {
+  margin: 2px 0 9px !important;
+  font-size: 11.5px !important;
+  color: var(--muted);
+}
+.s2ForestGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.s2ForestGrid button {
+  min-height: 29px;
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--well);
+  color: var(--label);
+  border-radius: var(--radius-s2, 3px);
+  justify-content: flex-start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.s2ForestGrid button:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: var(--soft);
+}
+.s2ForestGrid button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--base));
+  box-shadow: inset 2px 0 0 var(--seal, #c9382e);
+}
+.s2ForestGrid button[data-s2-forest=''] {
+  grid-column: 1 / -1;
+  justify-content: center;
+  min-height: 26px;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: var(--base);
+}
+.s2ForestGrid button[data-s2-forest=''][aria-pressed='true'] {
+  border-color: var(--jade, #52b8a5);
+  color: var(--jade, #52b8a5);
+  background: color-mix(in srgb, var(--jade, #52b8a5) 12%, var(--base));
+  box-shadow: none;
 }
 
 body:not(.forest) #forestCamera,

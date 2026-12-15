@@ -3,6 +3,13 @@ import { gltfGeometry, objSnapshot, skinGeometry, visibleGeometry } from './mode
 import { plantProject } from './projects.js'
 import { exportCutout } from './preferences.js'
 import { setLeafOpacity } from '../src/leaf-opacity.js'
+import {
+  bakeEmissiveImage,
+  emissionDefaults,
+  isEmissionActive,
+  isImageTinted,
+  isPartEmissive,
+} from '../src/emission.js'
 import { createTreeColliders, createMeshLOD, planTreeLODs } from '../src/index.js'
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
@@ -45,7 +52,7 @@ export function download(data, file) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
-function exportGroup(tree, collision, canvasTextures = true, cutout = false) {
+export function exportGroup(tree, collision, canvasTextures = true, cutout = false) {
   // Use ordinary canvas textures for the exporter's channel repacking.
   // A scene keeps skinned meshes and their root bone as siblings.
   const group = tree.skeleton ? new T.Scene() : new T.Group()
@@ -55,23 +62,51 @@ function exportGroup(tree, collision, canvasTextures = true, cutout = false) {
     group.children.push(root)
   }
   if (collision) group.userData.treegenCollision = collision
+  const emissiveActive = isEmissionActive(tree.recipe) && tree.recipe?.asset !== 'rock'
   // All pieces of a split mesh share the same textures in the GLB.
   const converted = new Map()
-  function convert(material) {
+  function convert(material, meshName) {
     if (!canvasTextures) return material
     if (converted.has(material)) return converted.get(material)
     const mat = material.clone()
     if (cutout && mat.name === 'leaf') setLeafOpacity(mat, 1)
     for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) {
-      const src = mat[k],
-        map = new T.CanvasTexture(
-          canvasFrom(src.image, false, k === 'aoMap' || k === 'roughnessMap' ? 'orm' : ''),
-        )
+      const src = mat[k]
+      if (!src?.image) continue
+      const map = new T.CanvasTexture(
+        canvasFrom(src.image, false, k === 'aoMap' || k === 'roughnessMap' ? 'orm' : ''),
+      )
       map.flipY = false
       map.wrapS = src.wrapS
       map.wrapT = src.wrapT
       map.colorSpace = src.colorSpace
       mat[k] = map
+    }
+    const partName = meshName || mat.name || 'bark'
+    if (emissiveActive && isPartEmissive(tree.recipe, partName)) {
+      const srcTex = mat.emissiveMap ?? tree.maps?.[partName]?.emissive ?? null
+      const emImage = srcTex?.image ?? bakeEmissiveImage(tree.maps?.[partName], tree.recipe, partName)
+      if (emImage) {
+        const emMap = new T.CanvasTexture(canvasFrom(emImage, false, 'rgb'))
+        emMap.flipY = false
+        emMap.wrapS = srcTex?.wrapS ?? mat.map?.wrapS ?? T.ClampToEdgeWrapping
+        emMap.wrapT = srcTex?.wrapT ?? mat.map?.wrapT ?? T.ClampToEdgeWrapping
+        emMap.colorSpace = T.SRGBColorSpace
+        mat.emissiveMap = emMap
+        mat.emissive.set(
+          isImageTinted(emImage)
+            ? '#ffffff'
+            : (tree.recipe.emissiveColor ?? emissionDefaults.emissiveColor),
+        )
+      } else {
+        mat.emissiveMap = null
+        mat.emissive.set(tree.recipe.emissiveColor ?? emissionDefaults.emissiveColor)
+      }
+      mat.emissiveIntensity = tree.recipe.emissiveIntensity ?? 0
+    } else {
+      mat.emissive.setHex(0x000000)
+      mat.emissiveIntensity = 0
+      mat.emissiveMap = null
     }
     mat.wireframe = false
     converted.set(material, mat)
@@ -79,9 +114,12 @@ function exportGroup(tree, collision, canvasTextures = true, cutout = false) {
   }
   for (const mesh of tree.children) {
     if (!mesh.isMesh || !mesh.geometry.index.count) continue
-    const mat = convert(mesh.material)
+    const mat = convert(mesh.material, mesh.name)
     // Standard glTF doesn't execute our bark shader or use the joint attribute.
-    const geometry = mesh.isSkinnedMesh ? skinGeometry(mesh.geometry) : gltfGeometry(mesh.geometry)
+    // Attach _S2_EMISSIVE_MASK (per-vertex 3D anatomical macro mask) for UE 5.8 parity.
+    const geometry = mesh.isSkinnedMesh
+      ? skinGeometry(mesh.geometry, tree.recipe, mesh.name)
+      : gltfGeometry(mesh.geometry, undefined, tree.recipe, mesh.name)
     const copy = mesh.isSkinnedMesh ? new T.SkinnedMesh(geometry, mat) : new T.Mesh(geometry, mat)
     if (mesh.isSkinnedMesh) copy.bind(tree.skeleton, mesh.bindMatrix)
     copy.name = tree.recipe.asset === 'rock' && mesh.name === 'bark' ? 'stone' : mesh.name
@@ -98,7 +136,12 @@ export async function glb(tree, binary = true, collision = null, animations = []
 // Custom foliage stays instanced in the GLB. Convert only the original
 // bark textures, keeping the caller's unit leaf and material untouched.
 export async function customLeafGLB(source, leaves) {
-  const group = exportGroup({ name: source.name, recipe: source.recipe, children: [source.children[0]] })
+  const group = exportGroup({
+    name: source.name,
+    recipe: source.recipe,
+    maps: source.maps,
+    children: [source.children[0]],
+  })
   const copy = leaves.clone()
   copy.count = leaves.leafIds.length
   group.add(copy)
@@ -129,16 +172,27 @@ export async function meshFile(tree, format) {
 }
 async function textureEntries(tree, separateOpacity = false) {
   const files = { 'recipe.json': strToU8(JSON.stringify(plantProject(tree.recipe), null, 2)) }
+  const emissiveActive = isEmissionActive(tree.recipe) && tree.recipe.asset !== 'rock'
   for (const [part, maps] of Object.entries(tree.maps)) {
     if (tree.recipe.asset === 'rock' && part === 'leaf') continue
     if ((tree.recipe.planes || tree.recipe.asset === 'nature') && part === 'bark') continue
+    const partEmissive = emissiveActive && isPartEmissive(tree.recipe, part)
     for (const [name, texture] of Object.entries(maps)) {
+      if (!texture?.image) continue
+      if (name === 'emissive' && !partEmissive) continue
       // MTL readers multiply map_Kd alpha by map_d, cutting away thin blades twice.
-      const rgbOnly = separateOpacity && part === 'leaf' && name === 'albedo'
+      const rgbOnly = (separateOpacity && part === 'leaf' && name === 'albedo') || name === 'emissive'
       const blob = await png(canvasFrom(texture.image, true, rgbOnly ? 'rgb' : name))
       files[(tree.recipe.asset === 'rock' ? 'stone' : part) + '-' + name + '.png'] = new Uint8Array(
         await blob.arrayBuffer(),
       )
+    }
+    if (partEmissive && !files[part + '-emissive.png']) {
+      const emImage = bakeEmissiveImage(maps, tree.recipe, part)
+      if (emImage) {
+        const blob = await png(canvasFrom(emImage, true, 'rgb'))
+        files[part + '-emissive.png'] = new Uint8Array(await blob.arrayBuffer())
+      }
     }
   }
   if (tree.recipe.planes || tree.recipe.asset === 'nature') return files
@@ -216,6 +270,10 @@ async function objMaterials(tree) {
     const alpha = await png(canvasFrom(tree.maps.leaf.albedo.image, true, 'height'))
     files['leaf-opacity.png'] = new Uint8Array(await alpha.arrayBuffer())
   }
+  const emActive = isEmissionActive(tree.recipe) && tree.recipe.asset !== 'rock'
+  const emColor = emActive
+    ? new T.Color(tree.recipe.emissiveColor ?? emissionDefaults.emissiveColor)
+    : null
   files['tree.mtl'] = strToU8(
     (tree.recipe.asset === 'rock'
       ? ['stone']
@@ -229,7 +287,11 @@ async function objMaterials(tree) {
 Kd 1 1 1
 map_Kd ${part}-albedo.png
 norm ${part}-normal.png
-${part === 'leaf' ? 'd ' + (tree.recipe.leafOpacity ?? 1) + '\nmap_d leaf-opacity.png' : ''}
+${part === 'leaf' ? 'd ' + (tree.recipe.leafOpacity ?? 1) + '\nmap_d leaf-opacity.png\n' : ''}${
+            emActive && files[part + '-emissive.png']
+              ? `Ke ${emColor.r.toFixed(3)} ${emColor.g.toFixed(3)} ${emColor.b.toFixed(3)}\nmap_Ke ${part}-emissive.png`
+              : ''
+          }
 `,
       )
       .join('\n'),

@@ -134,7 +134,7 @@ export function floor(scene, sun, renderer) {
     vec2 fw=fwidth(p);vec2 d=abs(fract(p-.5)-.5)/fw;
     float a=1.-min(min(d.x,d.y),1.);
     float v=1.-smoothstep(.16,1.35,length(p)/fade);
-    gl_FragColor=vec4(.28,.35,.31,.168*a*v*(1.-smoothstep(.12,.5,max(fw.x,fw.y))));
+    gl_FragColor=vec4(.72,.58,.38,.15*a*v*(1.-smoothstep(.12,.5,max(fw.x,fw.y))));
    }`,
     }),
   )

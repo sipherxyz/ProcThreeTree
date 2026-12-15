@@ -14,6 +14,11 @@ const choice = (values) => ({ type: typeof values[0], enum: values })
 const number = (minimum, maximum, type = 'number') => ({ type, minimum, maximum })
 const color = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }
 const seed = number(0, 999999, 'integer')
+const donor = {
+  type: 'string',
+  maxLength: 100,
+  description: 'Native or exact name of a woody asset. Use lowercase native for reset.',
+}
 
 const fields = (source, fn) =>
   Object.fromEntries(Object.entries(source).map(([key, value]) => [key, fn(value, key)]))
@@ -27,15 +32,13 @@ const editable = {
     )
   }),
   ...fields(options, (vals) => choice(vals)),
-  leafSource: {
-    type: 'string',
-    maxLength: 100,
-    description: 'Native or exact name of a woody asset. Use lowercase native for reset.',
-  },
+  leafSource: donor,
+  barkSource: donor,
   height: number(0.001, 150),
   radius: number(0.002, 1),
   spread: number(0.01, 3),
   leaf: color,
+  autumnColour: color,
   tips: color,
   bark: color,
   underside: color,
@@ -77,6 +80,7 @@ export function studioTools({
   exportModel,
   lod,
   history,
+  lookdev,
 }) {
   return createToolRegistry([
     {
@@ -95,15 +99,13 @@ export function studioTools({
         return {
           total: matches.length,
           offset,
-          assets: matches
-            .slice(offset, offset + limit)
-            .map(({ id, name, botanicalName, kind }) => ({
-              id,
-              name,
-              botanicalName,
-              kind,
-              reference: studyReference(name).match,
-            })),
+          assets: matches.slice(offset, offset + limit).map(({ id, name, botanicalName, kind }) => ({
+            id,
+            name,
+            botanicalName,
+            kind,
+            reference: studyReference(name).match,
+          })),
         }
       },
     },
@@ -237,6 +239,7 @@ export function studioTools({
           'roblox',
           'snap',
           'forestBuffers',
+          'forestGLB',
           'tileGLB',
           'tileMaps',
         ]),
@@ -289,7 +292,148 @@ export function studioTools({
         return themes.state()
       },
     },
+    ...(lookdev
+      ? [
+          {
+            name: 'treegen_lookdev',
+            description:
+              'Switch viewport lookdev calibration mode (0=PBR, 1=UV Checker, 2=Clay Sculpt) or toggle Backlit 150° lighting.',
+            properties: {
+              mode: number(0, 2, 'integer'),
+              backlit: { type: 'boolean' },
+            },
+            run: ({ mode, backlit }) => lookdev({ mode, backlit }),
+          },
+        ]
+      : []),
   ])
+}
+
+export const BACKLIT_PRESET = Object.freeze({
+  angle: 150,
+  elevation: 24,
+  power: 4.1,
+  sky: 1.35,
+  rimPower: 1.55,
+})
+
+export const LOOKDEV_MODES = Object.freeze([
+  { id: 0, key: 'pbr', label: 'PBR', title: 'Standard physically based shading' },
+  { id: 1, key: 'uv', label: 'UV Checker', title: 'World-scale UV texel density calibration grid' },
+  {
+    id: 2,
+    key: 'clay',
+    label: 'Clay Sculpt',
+    title: 'Neutral clay matcap for silhouette & junction inspection',
+  },
+])
+
+export function createLookdevBar({
+  container,
+  onLookdevMode,
+  onBacklitToggle,
+  initialMode = 0,
+  initialBacklit = false,
+} = {}) {
+  const host = container ?? document.getElementById('stage') ?? document.body
+  const existing = host.querySelector('#lookdevBar')
+  if (existing) existing.remove()
+
+  let mode = [0, 1, 2].includes(Number(initialMode)) ? Number(initialMode) : 0
+  let backlit = Boolean(initialBacklit)
+
+  const bar = document.createElement('div')
+  bar.id = 'lookdevBar'
+  bar.setAttribute('role', 'toolbar')
+  bar.setAttribute('aria-label', 'Lookdev calibration')
+
+  const modesGroup = document.createElement('div')
+  modesGroup.className = 'ld-modes'
+  modesGroup.setAttribute('role', 'group')
+  modesGroup.setAttribute('aria-label', 'Shading mode')
+
+  const modeButtons = LOOKDEV_MODES.map((entry) => {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'ld-pill'
+    btn.dataset.lookdevMode = String(entry.id)
+    btn.dataset.lookdevKey = entry.key
+    btn.title = entry.title
+    btn.textContent = entry.label
+    btn.onclick = () => setMode(entry.id)
+    modesGroup.append(btn)
+    return btn
+  })
+
+  const sep = document.createElement('span')
+  sep.className = 'ld-sep'
+  sep.setAttribute('aria-hidden', 'true')
+
+  const backlitBtn = document.createElement('button')
+  backlitBtn.type = 'button'
+  backlitBtn.id = 'lookdevBacklit'
+  backlitBtn.className = 'ld-backlit'
+  backlitBtn.title =
+    'Swing directional key light behind model (150° / 24° elev) for foliage SSS & silhouette check'
+  backlitBtn.innerHTML = `${svg('Sun')}<span>Backlit 150°</span>`
+  backlitBtn.onclick = () => setBacklit(!backlit)
+
+  bar.append(modesGroup, sep, backlitBtn)
+  host.append(bar)
+
+  function syncDom() {
+    bar.dataset.lookdevMode = String(mode)
+    bar.dataset.backlit = String(backlit)
+    host.dataset.lookdevMode = String(mode)
+    host.dataset.backlit = String(backlit)
+    for (const btn of modeButtons) {
+      const pressed = Number(btn.dataset.lookdevMode) === mode
+      btn.setAttribute('aria-pressed', String(pressed))
+      btn.classList.toggle('active', pressed)
+    }
+    backlitBtn.dataset.backlit = String(backlit)
+    backlitBtn.setAttribute('aria-pressed', String(backlit))
+    backlitBtn.classList.toggle('lit', backlit)
+  }
+
+  function setMode(next, silent = false) {
+    const clamped =
+      next === 1 || next === '1' || next === 'uv'
+        ? 1
+        : next === 2 || next === '2' || next === 'clay'
+          ? 2
+          : 0
+    mode = clamped
+    syncDom()
+    if (!silent) onLookdevMode?.(mode)
+    return mode
+  }
+
+  function setBacklit(next, silent = false) {
+    const flag = Boolean(next)
+    backlit = flag
+    syncDom()
+    if (!silent) onBacklitToggle?.(backlit)
+    return backlit
+  }
+
+  syncDom()
+
+  return {
+    el: bar,
+    setMode,
+    getMode: () => mode,
+    setBacklit,
+    isBacklit: () => backlit,
+    setVisible(visible) {
+      bar.hidden = !visible
+    },
+    dispose() {
+      delete host.dataset.lookdevMode
+      delete host.dataset.backlit
+      bar.remove()
+    },
+  }
 }
 
 export function connectStudio(api) {

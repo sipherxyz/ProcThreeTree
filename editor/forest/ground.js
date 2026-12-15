@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { groundSettings, groundSample, generateGroundMaps } from '../../src/ground.js'
+import { grassPresets, groundSettings, groundSample, generateGroundMaps } from '../../src/ground.js'
 import { grassGeometry, grassMaterial, groundMaterial } from '../../src/grass.js'
 import { forestHeight, trailDistance } from '../../src/forest/plan.js'
 import { groundCoverOnly } from '../../src/forest/render.js'
@@ -10,6 +10,18 @@ export function defaultGround(plan) {
   if (plan.site.rockOnly) return groundSettings({ preset: 'dirt', soil: 'gravel', seed })
   if (groundCoverOnly(plan)) return groundSettings({ preset: 'dirt', soil: 'loam', seed })
   const scale = Math.min(plan.site.spacing, plan.site.plantHeight)
+  const s2Preset = plan.s2Biome?.groundPreset
+  if (s2Preset && Object.hasOwn(grassPresets, s2Preset)) {
+    return groundSettings({
+      preset: s2Preset,
+      seed,
+      size: scale < 0.75 ? 2 : 4,
+      patchiness: 0.62,
+      density: 68,
+      height: T.MathUtils.clamp(scale * 0.16, 0.035, 0.16),
+      width: T.MathUtils.clamp(scale * 0.018, 0.003, 0.012),
+    })
+  }
   return groundSettings({
     preset: 'woodland',
     seed,
@@ -56,8 +68,9 @@ export function terrainMaterial(p) {
 // A camera-centred grid of world cells. Only new camera cells change the
 // instance buffers. All other frames update two wind uniforms. Distant
 // blades collapse into the matching soil texture at the edge of the grid.
-export function grassField({ site }, p) {
+export function grassField({ site, s2Biome }, p) {
   const field = new T.Group()
+  const moody = Boolean(s2Biome)
   const mobile = p.quality === 'mobile' || matchMedia('(pointer:coarse)').matches
   const matrix = new T.Matrix4(),
     color = new T.Color(),
@@ -119,11 +132,15 @@ export function grassField({ site }, p) {
           m[8] *= width
           m[10] *= width
           batch.setMatrixAt(count, matrix.setPosition(x, y, z))
-          const tint = 0.83 + rand() * 0.39
+          const tint = (moody ? 0.64 : 0.83) + rand() * (moody ? 0.32 : 0.39)
           const dry = sample.dry - p.dryness
           batch.setColorAt(
             count++,
-            color.setRGB(tint * (1 + 0.7 * dry), tint * (1 - 0.16 * dry), tint * (1 - 0.25 * dry)),
+            color.setRGB(
+              tint * (1 + (moody ? 0.45 : 0.7) * dry),
+              tint * (1 - 0.16 * dry),
+              tint * (1 - (moody ? 0.18 : 0.25) * dry),
+            ),
           )
         }
       batch.count = count
