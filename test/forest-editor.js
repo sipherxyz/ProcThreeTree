@@ -41,7 +41,7 @@ window.addEventListener('load', async () => {
     field.oninput()
   }
   await idle()
-  const bg = () => getComputedStyle(document.querySelector('header')).backgroundColor
+  const bg = () => getComputedStyle(document.documentElement).backgroundColor
   const original = bg()
   const picker = el('themePicker')
   const choose = (name) => {
@@ -54,11 +54,16 @@ window.addEventListener('load', async () => {
   for (const button of el('themeGrid').children) {
     choose(button.dataset.choice)
     check(button.getAttribute('aria-pressed') === 'true', 'Theme selection')
-    check(localStorage.getItem('tree-theme') === button.dataset.choice, 'Theme preference')
+    check(localStorage.getItem('s2-tree-theme') === button.dataset.choice, 'Theme preference')
     colours.add(bg())
   }
-  check(colours.size === 12, 'Duplicate or missing themes')
+  check(
+    colours.size === el('themeGrid').children.length && colours.size >= 6,
+    'Duplicate or missing themes',
+  )
   choose('system')
+  check(localStorage.getItem('s2-tree-theme') === 'system', 'System theme preference')
+  choose('s2-obsidian')
   check(original === bg(), 'Theme reset failed')
   tag('boreal')
   await el('forest').onclick()

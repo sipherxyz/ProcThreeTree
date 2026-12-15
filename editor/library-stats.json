@@ -1475,5 +1475,21 @@
   "Abyssal Spore Cluster": {"triangles":9738,"leaves":109,"game":1906,"mobile":480},
   "Ancient Blight Mold": {"triangles":7560,"leaves":180,"game":2124,"mobile":432},
   "Spirit-Jade Coral Fungus": {"triangles":29112,"leaves":589,"game":7936,"mobile":1884},
-  "Cinder-Ash Cup Fungus": {"triangles":11346,"leaves":53,"game":1846,"mobile":662}
+  "Cinder-Ash Cup Fungus": {"triangles":11346,"leaves":53,"game":1846,"mobile":662},
+  "Cinnabar Blood-Pagoda Tree": {"triangles":265676,"leaves":20322,"game":39098,"mobile":10536},
+  "Kunlun Cloud-Dragon Pine": {"triangles":290464,"leaves":18682,"game":41328,"mobile":10996},
+  "Netherworld Bone-Banyan": {"triangles":265244,"leaves":12980,"game":37068,"mobile":9416},
+  "Qingqiu Nine-Tail Peach": {"triangles":1456340,"leaves":24668,"game":39664,"mobile":11172},
+  "Demon-Seal Iron Cypress": {"triangles":233822,"leaves":14814,"game":35160,"mobile":9220},
+  "Frost-Mirror Crystal Willow": {"triangles":312708,"leaves":17313,"game":49036,"mobile":9538},
+  "Shang-Ruins Scorched Camphor": {"triangles":148224,"leaves":1355,"game":21028,"mobile":5076},
+  "Golden-Lotus Bodhi Tree": {"triangles":271114,"leaves":24316,"game":41620,"mobile":11174},
+  "Blood-Mist Weeping Cherry": {"triangles":1479252,"leaves":23926,"game":44116,"mobile":10574},
+  "Yellow-Springs Corpse-Cedar": {"triangles":170400,"leaves":5694,"game":24978,"mobile":6318},
+  "Yin-Yang Twin-Trunk Plum": {"triangles":908774,"leaves":12456,"game":31690,"mobile":8412},
+  "Thunder-Cleft Ancient Locust": {"triangles":144568,"leaves":1104,"game":20274,"mobile":5134},
+  "S2 Mossy Tomb Root-Log": {"triangles":13056,"leaves":161,"game":2914,"mobile":996},
+  "S2 Spirit-Vein Obsidian Cluster": {"triangles":6182,"leaves":14,"game":804,"mobile":414},
+  "S2 Blood-Fern Cluster": {"triangles":28776,"leaves":1084,"game":13572,"mobile":4832},
+  "S2 Ghost-Mist Reed Tuft": {"triangles":23540,"leaves":176,"game":4334,"mobile":1958}
 }

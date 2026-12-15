@@ -40,7 +40,7 @@ test('native conifer branchlets follow the parent with two flanks and a terminal
 
 test('all Pinus presets share fascicle bases, leave visible wood and fit the atlas', () => {
   const pines = assetCatalog.filter((a) => a.botanicalName?.startsWith('Pinus '))
-  assert.equal(pines.length, 47)
+  assert.equal(pines.length, 48)
   for (const { name: species } of pines) {
     const p = rules({ species })
     const profile = foliageProfile(p)

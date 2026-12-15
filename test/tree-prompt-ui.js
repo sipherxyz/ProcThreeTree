@@ -33,7 +33,11 @@ try {
       page.evaluate(async () => (await window.treeGenStudio.call('treegen_state')).model)
     const click = (id) => page.locator('#' + id).click()
     const screenshot = (name) =>
-      page.screenshot({ path: out + '/' + name + (mobile ? '-mobile' : '') + '.png' })
+      page.screenshot({
+        path: out + '/' + name + (mobile ? '-mobile' : '') + '.png',
+        animations: 'disabled',
+        timeout: 60000,
+      })
     await page.goto(pathToFileURL(resolve('dist/TreeGen.html')).href)
     await idle()
     const original = await model()

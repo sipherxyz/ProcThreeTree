@@ -41,7 +41,7 @@ window.addEventListener('load', async () => {
   check(requests.length === 3, 'Worker requests ' + requests)
   check(
     el('category').value === 's2All' &&
-      document.images.length === 187 &&
+      document.images.length === 203 &&
       el('name').textContent === 'Nine-Tails Blood Wutong',
     'S2 Curated default library',
   )
@@ -57,8 +57,8 @@ window.addEventListener('load', async () => {
   // Request the rest explicitly so we still validate every embedded WebP.
   for (const img of thumbnails) img.loading = 'eager'
   await Promise.all(thumbnails.map((img) => img.decode()))
-  check(document.images.length === 1477, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 1477, 'Duplicate thumbnails')
+  check(document.images.length === 1493, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 1493, 'Duplicate thumbnails')
   el('trees').firstChild.click()
   await idle()
   const baseRequests = requests.length
@@ -148,7 +148,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 1477 &&
+        dates.length === 1493 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -180,7 +180,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1477 &&
+    mobileCounts.length === 1493 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -496,10 +496,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 1477, 'Clear filters')
+  check(+el('count').textContent === 1493, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 1477, 'Specimen tags inactive')
+  check(+el('count').textContent < 1493, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   for (const [id, total] of [
     ['countryOptions', 13],
@@ -573,7 +573,7 @@ window.addEventListener('load', async () => {
   check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 115, 'Conifer filter')
+  check(+el('count').textContent === 118, 'Conifer filter')
   choose('category', 'Fern')
   check(+el('count').textContent === 2, 'Tree fern category includes ground ferns')
   choose('plantKind', 'grass')
@@ -725,7 +725,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'tree')
   choose('plantVariant', 'storm')
-  check(+el('count').textContent === 705, 'Tree conditions')
+  check(+el('count').textContent === 717, 'Tree conditions')
   el('trees').firstElementChild.click()
   await idle()
   el('save').click()

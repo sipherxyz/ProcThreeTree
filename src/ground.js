@@ -13,6 +13,11 @@ export const grassPresets={
   woodland:{name:'Forest floor',soil:'litter',density:64,height:.21,width:.014,bend:.65,patchiness:.82,dryness:.36,green:'#527932',tips:'#b4ba50'},
   alpine:{name:'Alpine heath',soil:'gravel',density:86,height:.14,width:.009,bend:.49,patchiness:.72,dryness:.28,green:'#54704a',tips:'#adc172'},
   dirt:{name:'Bare dirt',soil:'loam',density:0,height:.18,width:.012,bend:.45,patchiness:.55,dryness:.35,green:'#75813f',tips:'#acbb69'},
+  s2BloodLoam:{name:'S2 · Huyết Lâm Ash & Crimson Moss',soil:'bloodAsh',density:58,height:.19,width:.013,bend:.64,patchiness:.78,dryness:.28,green:'#4a302c',tips:'#8f3f38'},
+  s2YellowSpringsBog:{name:'S2 · Hoàng Tuyền Spectral Bog',soil:'bogSlate',density:52,height:.26,width:.015,bend:.56,patchiness:.76,dryness:.22,green:'#3d4f4a',tips:'#7d9288'},
+  s2KunlunSlate:{name:'S2 · Côn Lôn Mountain Moss',soil:'kunlunStone',density:74,height:.15,width:.011,bend:.52,patchiness:.70,dryness:.24,green:'#385440',tips:'#7e9973'},
+  s2QingqiuMoss:{name:'S2 · Thanh Khâu Velvet Moss',soil:'qingqiuLoam',density:92,height:.13,width:.012,bend:.44,patchiness:.48,dryness:.12,green:'#2c5442',tips:'#9c7d88'},
+  s2MirrorFrost:{name:'S2 · Kính Giới Abyssal Frost',soil:'mirrorFrost',density:42,height:.18,width:.010,bend:.42,patchiness:.82,dryness:.16,green:'#2c4c54',tips:'#78b8c2'},
 }
 // Base soil albedo and perceptual roughness.
 export const soils = {
@@ -22,6 +27,11 @@ export const soils = {
   gravel: ['Stony ground', 134, 122, 105, 0.88],
   litter: ['Leaf litter', 90, 65, 42, 0.93],
   mud: ['Wet mud', 81, 59, 44, 0.47],
+  bloodAsh: ['Obsidian blood ash', 48, 34, 34, 0.88],
+  bogSlate: ['Spectral bog slate', 44, 54, 54, 0.54],
+  kunlunStone: ['Kunlun mountain slate', 68, 72, 66, 0.87],
+  qingqiuLoam: ['Qingqiu velvet loam', 50, 44, 48, 0.9],
+  mirrorFrost: ['Abyssal frost slate', 34, 48, 56, 0.58],
 }
 export const groundRanges = {
   seed: [0, 999999, 1],
@@ -165,10 +175,16 @@ export function generateGroundMaps(input = {}, n = 256) {
     mask = new Uint8ClampedArray(n * n * 4)
   const [, r, g, b, rough] = soils[p.soil]
   const clay = p.soil === 'clay',
-    gravel = p.soil === 'gravel',
+    gravel = p.soil === 'gravel' || p.soil === 'kunlunStone',
     sand = p.soil === 'sand',
-    mud = p.soil === 'mud',
-    litter = p.soil === 'litter'
+    mud = p.soil === 'mud' || p.soil === 'bogSlate' || p.soil === 'mirrorFrost',
+    litter = p.soil === 'litter' || p.soil === 'bloodAsh' || p.soil === 'qingqiuLoam',
+    s2Dark =
+      p.soil === 'bloodAsh' ||
+      p.soil === 'bogSlate' ||
+      p.soil === 'kunlunStone' ||
+      p.soil === 'qingqiuLoam' ||
+      p.soil === 'mirrorFrost'
   const s = p.seed,
     c = {},
     a = {},
@@ -201,12 +217,15 @@ export function generateGroundMaps(input = {}, n = 256) {
         ripple -
         0.54 * crack +
         (clay ? 0.22 * (c.tone - 0.5) : 0)
-      const lift = pebble * (0.2 + 0.74 * c.tone)
+      const lift = pebble * (0.2 + 0.74 * c.tone) * (s2Dark ? 0.45 : 1)
       const cover = a.cover * strength * clamp(0.79 + grit * 0.45 + fleck * 0.26)
       const tint = 0.71 + 0.31 * base + 0.33 * grit + 0.32 * fleck
-      albedo[i] = mix(r * soil + lift * 86, mix(green.r, 184, a.dry) * tint, cover)
-      albedo[i + 1] = mix(g * soil + lift * 89, mix(green.g, 147, a.dry) * tint, cover)
-      albedo[i + 2] = mix(b * soil + lift * 92, mix(green.b, 73, a.dry) * tint, cover)
+      const dryR = s2Dark ? r * 1.15 + 32 : 184
+      const dryG = s2Dark ? g * 1.12 + 26 : 147
+      const dryB = s2Dark ? b * 1.08 + 20 : 73
+      albedo[i] = mix(r * soil + lift * 86, mix(green.r, dryR, a.dry) * tint, cover)
+      albedo[i + 1] = mix(g * soil + lift * 89, mix(green.g, dryG, a.dry) * tint, cover)
+      albedo[i + 2] = mix(b * soil + lift * 92, mix(green.b, dryB, a.dry) * tint, cover)
       albedo[i + 3] = 255
       const h =
         0.43 +
@@ -243,9 +262,33 @@ export function generateGroundMaps(input = {}, n = 256) {
       dy = Math.sin(angle),
       shade = 0.76 + 0.51 * rand(),
       dry = rand() < mask[at + 1] / 255
-    const rr = dead ? 105 + rand() * 80 : dry ? 177 : green.r,
-      gg = dead ? rr * 0.64 : dry ? 152 : green.g,
-      bb = dead ? rr * 0.33 : dry ? 78 : green.b
+    const rr = dead
+        ? s2Dark
+          ? r * 1.1 + rand() * 34
+          : 105 + rand() * 80
+        : dry
+          ? s2Dark
+            ? r * 1.2 + 30
+            : 177
+          : green.r,
+      gg = dead
+        ? s2Dark
+          ? g * 0.95 + rand() * 20
+          : rr * 0.64
+        : dry
+          ? s2Dark
+            ? g * 1.15 + 24
+            : 152
+          : green.g,
+      bb = dead
+        ? s2Dark
+          ? b * 0.9 + rand() * 18
+          : rr * 0.33
+        : dry
+          ? s2Dark
+            ? b * 1.1 + 18
+            : 78
+          : green.b
     for (let t = 0; t <= l; t++) {
       const w = dead ? Math.round(l * 0.19 * Math.sin((Math.PI * t) / l)) : 0
       for (let d = -w; d <= w; d++) {

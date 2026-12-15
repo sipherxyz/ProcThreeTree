@@ -53,6 +53,7 @@ const reach = {
   'Dwarf Stone Pine': 55,
   'Kunlun Cliff Pine': 108,
   'Kunlun Sky-Piercing Pine': 115,
+  'Kunlun Cloud-Dragon Pine': 112,
 }
 
 export function pineProfile(name, preset) {

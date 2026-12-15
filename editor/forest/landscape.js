@@ -24,7 +24,7 @@ function contactDistances(site, instances, position, segments) {
   return distances
 }
 
-function terrain({ site, instances }, rng, p) {
+function terrain({ site, instances, s2Biome }, rng, p) {
   const { radius, spacing, trailWidth } = site
   const segments = 260
   const geometry = new T.PlaneGeometry(radius * 6, radius * 6, segments, segments).rotateX(-Math.PI / 2)
@@ -33,12 +33,17 @@ function terrain({ site, instances }, rng, p) {
   const colours = new T.BufferAttribute(new Float32Array(position.count * 3), 3)
   const trail = new T.BufferAttribute(new Float32Array(position.count), 1)
   const c = new T.Color()
+  const atmo = s2Biome?.atmosphere
+  const terrainTint = Array.isArray(atmo?.terrainTint) ? atmo.terrainTint : null
+  const moodTint = atmo ? new T.Color(atmo.hemiGround ?? 0x1f1a18) : null
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i),
       z = position.getZ(i)
     position.setY(i, forestHeight(site, x, z) - Math.min(0.032, spacing * 0.014))
     const d = distances[i] / spacing ** 2
-    const shade = 0.54 + 0.46 * Math.min(1, d * 3) - 0.38 * Math.exp(-d * 55)
+    const shade = atmo
+      ? 0.44 + 0.52 * Math.min(1, d * 2.8) - 0.4 * Math.exp(-d * 48)
+      : 0.54 + 0.46 * Math.min(1, d * 3) - 0.38 * Math.exp(-d * 55)
     const path = trailDistance(site, x, z)
     const patch = 0.38 + 0.24 * Math.sin(x * 0.65 + Math.cos(z * 0.71)) + 0.15 * Math.cos(x + z * 0.37)
     geometry.attributes.uv.setXY(i, x / p.size + 0.5, 0.5 - z / p.size)
@@ -48,8 +53,21 @@ function terrain({ site, instances }, rng, p) {
         ? 1 - T.MathUtils.smoothstep(path, trailWidth * 0.46, trailWidth * (0.95 + rng() * 0.32))
         : 0,
     )
-    c.setRGB(0.86 + 0.28 * patch, 1.06 - 0.14 * patch, 0.86 + 0.15 * patch)
-    c.multiplyScalar(shade * (0.75 + rng() * 0.45))
+    if (moodTint) {
+      // Muted dark-fantasy soil & moss toning guided by biome terrainTint; no bright cartoon green.
+      const tr = terrainTint ? terrainTint[0] * 2.15 : 0.72 + moodTint.r * 0.22
+      const tg = terrainTint ? terrainTint[1] * 2.15 : 0.74 + moodTint.g * 0.22
+      const tb = terrainTint ? terrainTint[2] * 2.15 : 0.7 + moodTint.b * 0.24
+      c.setRGB(
+        Math.min(1, tr + 0.14 * patch),
+        Math.min(1, tg - 0.06 * patch),
+        Math.min(1, tb + 0.1 * patch),
+      )
+      c.multiplyScalar(shade * (0.76 + rng() * 0.32))
+    } else {
+      c.setRGB(0.86 + 0.28 * patch, 1.06 - 0.14 * patch, 0.86 + 0.15 * patch)
+      c.multiplyScalar(shade * (0.75 + rng() * 0.45))
+    }
     colours.setXYZ(i, c.r, c.g, c.b)
   }
   geometry.setAttribute('color', colours)
@@ -65,9 +83,41 @@ export function forestScene(forest, settings) {
     { plan } = forest,
     { radius: r } = plan.site
   const { sun, hemi } = lights(scene)
-  hemi.intensity = 1.52
-  sun.position.set(-1.35, 1.45, -0.45).multiplyScalar(r)
-  sun.intensity = 4.35
+  const atmo = plan.s2Biome?.atmosphere
+  if (atmo) {
+    hemi.color.set(atmo.hemiSky ?? 0x6b5a68)
+    hemi.groundColor.set(atmo.hemiGround ?? 0x1f1414)
+    hemi.intensity = atmo.hemiIntensity ?? 1.15
+    // Dramatic low-angle grazing shafts across the winding trail and dark trunks
+    if (Number.isFinite(atmo.sunElevation) && Number.isFinite(atmo.sunAzimuth)) {
+      const elev = (atmo.sunElevation * Math.PI) / 180
+      const azim = (atmo.sunAzimuth * Math.PI) / 180
+      const dist = r * 1.9
+      sun.position.set(
+        Math.sin(azim) * Math.cos(elev) * dist,
+        Math.sin(elev) * dist,
+        -Math.cos(azim) * Math.cos(elev) * dist,
+      )
+    } else {
+      sun.position.set(-1.55, 0.88, -0.68).multiplyScalar(r)
+    }
+    sun.color.set(atmo.sunColor ?? 0xffb48a)
+    sun.intensity = atmo.sunIntensity ?? 3.4
+    const rim = new T.DirectionalLight(
+      atmo.rimColor ?? atmo.hemiSky ?? 0x8ea4b8,
+      atmo.rimIntensity ?? 0.95,
+    )
+    rim.position.set(
+      -sun.position.x * 0.8,
+      Math.max(r * 0.48, sun.position.y * 0.72),
+      -sun.position.z * 0.8,
+    )
+    scene.add(rim)
+  } else {
+    hemi.intensity = 1.52
+    sun.position.set(-1.35, 1.45, -0.45).multiplyScalar(r)
+    sun.intensity = 4.35
+  }
   sun.castShadow = true
   const shadow = sun.shadow
   shadow.mapSize.set(2048, 2048)
@@ -84,8 +134,14 @@ export function forestScene(forest, settings) {
     far: r * 5 + (plan.site.rockOnly ? w * 2 : 60),
   })
   shadow.camera.updateProjectionMatrix()
-  scene.background = new T.Color(0xd5e4eb)
-  scene.fog = new T.Fog(scene.background, r * 0.75, r * 3.45)
+  if (atmo) {
+    scene.background = new T.Color(atmo.sky ?? 0x171113)
+    const fogColor = new T.Color(atmo.fog ?? atmo.sky ?? 0x1a1215)
+    scene.fog = new T.Fog(fogColor, r * (atmo.fogNearMul ?? 0.48), r * (atmo.fogFarMul ?? 2.35))
+  } else {
+    scene.background = new T.Color(0xd5e4eb)
+    scene.fog = new T.Fog(scene.background, r * 0.75, r * 3.45)
+  }
   let floor, field
   function clearGround() {
     if (floor) {

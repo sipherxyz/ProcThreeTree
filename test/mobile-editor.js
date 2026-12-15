@@ -64,7 +64,7 @@ window.addEventListener('load', async () => {
   el('closeCompare').click()
   el('showTrees').click()
   check(
-    el('category').value === 's2All' && el('trees').children.length === 187,
+    el('category').value === 's2All' && el('trees').children.length === 203,
     'Mobile S2 curated default',
   )
   el('category').value = ''
@@ -72,7 +72,7 @@ window.addEventListener('load', async () => {
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 1477,
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 1493,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
@@ -81,7 +81,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1477 &&
+    mobileCounts.length === 1493 &&
       mobileCounts[0] > mobileCounts.at(-1) &&
       mobileCounts.every((n, i) => n > 0 && (!i || n <= mobileCounts[i - 1])),
     'Mobile sort',

@@ -5,6 +5,9 @@ import { cardLayouts } from '../plants/catalog.js'
 import { findSpecies, findAssets, assetVariants, variantRecipe, assetCatalog } from '../catalog.js'
 import { resolveSpecies } from '../plants/kutch.js'
 import { random, rules } from '../rules.js'
+import { defaultS2ForestBiome, s2ForestOrder, s2ForestBiomes, getS2ForestBiome } from './s2-forest.js'
+
+export { defaultS2ForestBiome, s2ForestOrder, s2ForestBiomes, getS2ForestBiome }
 
 export const forestDefaults = Object.freeze({
   seed: 734,
@@ -267,7 +270,305 @@ function populate(points, groups, config, site, rng, species) {
   })
 }
 
+function pickLayerSpecies(names, byName, limit, rng) {
+  const pool = names.map((n) => byName.get(resolveSpecies(n))).filter(Boolean)
+  if (pool.length <= limit) return pool
+  // Always retain the signature hero species first, then shuffle remaining deterministically.
+  const rest = pool.slice(1)
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[rest[i], rest[j]] = [rest[j], rest[i]]
+  }
+  return [pool[0], ...rest.slice(0, limit - 1)]
+}
+
+function planS2Forest(biome, options, query) {
+  const merged = { ...biome.defaults, variant: query?.variant ?? '' }
+  for (const [k, v] of Object.entries(options)) if (v !== undefined) merged[k] = v
+  const config = forestSettings(merged)
+  config.s2Biome = biome.id
+
+  const family = Math.floor(config.seed / 100)
+  const rng = random(family + 38177)
+  const byName = new Map(assetCatalog.map((item) => [item.name, item]))
+
+  const canopyLimit = Math.max(2, Math.min(3, Math.ceil(config.speciesLimit * 0.65)))
+  const canopyItems = pickLayerSpecies(biome.layers.canopy.species, byName, canopyLimit, rng)
+  const understoryItems = pickLayerSpecies(biome.layers.understory.species, byName, 2, rng)
+  const floorItems = pickLayerSpecies(biome.layers.floor.species, byName, 2, rng)
+  if (!canopyItems.length) throw RangeError('No S2 canopy species available for ' + biome.id)
+
+  const total = config.count
+  let canopyCount = total <= 3 ? total : Math.max(1, Math.round(total * biome.layers.canopy.weight))
+  let understoryCount =
+    total <= 3 || !understoryItems.length
+      ? 0
+      : Math.max(0, Math.round(total * biome.layers.understory.weight))
+  let floorCount = floorItems.length ? Math.max(0, total - canopyCount - understoryCount) : 0
+  if (canopyCount + understoryCount + floorCount < total)
+    canopyCount += total - (canopyCount + understoryCount + floorCount)
+
+  // Anchor site radius and spacing strictly to the canopy layer so shrubs & fungi never shrink the forest.
+  const site = makeSite(canopyItems, { ...config, count: canopyCount }, rng)
+  const canopyVariants = Math.min(config.variants, 2)
+  const models = []
+  const layerMeta = []
+  const addLayerModels = (items, layer, variantsPerSpecies) => {
+    const startIndex = layerMeta.length
+    for (const item of items) {
+      const modelBase = models.length
+      const genes = random(1000003 * family + item.id * 4729 + 983)
+      for (let v = 0; v < variantsPerSpecies; v++) {
+        models.push({
+          species: item.name,
+          layer,
+          ...variantRecipe(item, config.variant),
+          ...(item.isTree && config.epiphytes && { epiphytes: config.epiphytes }),
+          ...(item.isTree && config.growth && { growth: config.growth }),
+          ...(['grass', 'flower', 'crop', 'fern'].includes(item.kind) &&
+            config.planes && { planes: config.planes }),
+          seed: Math.floor(genes() * 1000000),
+        })
+      }
+      layerMeta.push({ item, layer, modelBase, variants: variantsPerSpecies })
+    }
+    return layerMeta.slice(startIndex)
+  }
+
+  const canopyMeta = addLayerModels(canopyItems, 'canopy', canopyVariants)
+  const understoryMeta = addLayerModels(understoryItems, 'understory', 1)
+  const floorMeta = addLayerModels(floorItems, 'floor', 1)
+
+  const phase = ((config.seed % 100) * 3 * Math.PI) / 50
+  const instances = []
+
+  // 1. Canopy trees — Poisson scattered respecting the winding trail.
+  const canopyGroupCount = Math.max(
+    canopyMeta.length,
+    Math.min(canopyCount, Math.round(Math.sqrt(canopyCount) * 0.95)),
+  )
+  const canopyPoints = scatter(site, { ...config, count: canopyCount }, canopyGroupCount, rng)
+  const canopyGroups = canopyPoints.slice(0, canopyGroupCount).map((centre, id) => ({
+    ...centre,
+    id,
+    metaIndex: id % canopyMeta.length,
+    sibling: Math.floor(rng() * canopyVariants),
+    warmth: signed(rng) * 0.2,
+    stature: 0.94 + signed(rng) * 0.18,
+  }))
+
+  for (let i = 0; i < canopyPoints.length; i++) {
+    const point = canopyPoints[i]
+    const closest = nearestGroup(canopyGroups, point)
+    const group =
+      i < canopyGroups.length || rng() < config.grouping ? closest : choose(canopyGroups, rng)
+    const meta = canopyMeta[group.metaIndex]
+    const sibling = rng() < config.grouping * 0.65 ? group.sibling : Math.floor(rng() * meta.variants)
+    const wave = Math.sin(phase + 6.28 * rng())
+    const age = i >= canopyGroups.length && rng() < 0.18 ? 0.62 : 1
+    const stature = age * (group.stature + 0.22 * signed(rng) + 0.08 * wave)
+    const scale = 1 + config.variation * (stature - 1)
+    const width = scale * (1 + config.variation * (0.18 * signed(rng) + 0.08 * wave))
+    const warmth = config.variation * (group.warmth + 0.06 * signed(rng) + wave * 0.04)
+    const value = 1 + config.variation * (0.18 * signed(rng) + 0.1 * wave)
+    const rotation = rng()
+    const yaw = meta.item.tags.includes('windswept')
+      ? config.variation * (rotation - 0.5) * 0.48
+      : Math.PI * 2 * rotation + config.variation * wave * 0.42
+    instances.push({
+      group: group.id,
+      layer: 'canopy',
+      model: meta.modelBase + sibling,
+      x: point.x,
+      y: forestHeight(site, point.x, point.z),
+      z: point.z,
+      yaw,
+      height: scale,
+      width,
+      depth: width * (1 + config.variation * 0.1 * signed(rng)),
+      tint: [value * (1 + warmth), value, value * (1 - warmth * 0.78)],
+    })
+  }
+
+  // Helper to check distance to existing points in a set
+  const farEnough = (x, z, list, minD) => {
+    const d2 = minD * minD
+    for (let i = 0; i < list.length; i++) {
+      const dx = list[i].x - x,
+        dz = list[i].z - z
+      if (dx * dx + dz * dz < d2) return false
+    }
+    return true
+  }
+
+  // 2. Understory shrubs, ferns & reeds — clustered around canopy drip-lines and trail borders.
+  const understoryPlaced = []
+  const minTrailUnder = site.trailWidth + Math.min(1.1, site.spacing * 0.08)
+  for (let i = 0; i < understoryCount; i++) {
+    const meta = understoryMeta[i % understoryMeta.length]
+    const anchor = canopyPoints[Math.floor(rng() * canopyPoints.length)]
+    let placed = null
+    for (let attempt = 0; attempt < 48; attempt++) {
+      let x, z
+      if (site.trailWidth > 0 && attempt < 16 && rng() < 0.38) {
+        // Frame the winding trail organically
+        z = (rng() * 1.75 - 0.875) * site.radius
+        const side = rng() < 0.5 ? -1 : 1
+        x = trailCentre(site, z) + side * (minTrailUnder + (0.4 + rng() * 3.2))
+      } else if (attempt < 36) {
+        // Cluster around a canopy tree's outer drip-line
+        const a = rng() * Math.PI * 2
+        const d = site.spacing * (0.24 + rng() * 0.56)
+        x = anchor.x + Math.cos(a) * d
+        z = anchor.z + Math.sin(a) * d
+      } else {
+        const a = rng() * Math.PI * 2
+        const r = Math.sqrt(rng()) * site.radius * 0.95
+        x = Math.cos(a) * r
+        z = Math.sin(a) * r
+      }
+      if (Math.hypot(x, z) > site.radius * 0.98) continue
+      if (site.trailWidth > 0 && trailDistance(site, x, z) <= minTrailUnder) continue
+      if (attempt < 32 && !farEnough(x, z, canopyPoints, Math.min(1.8, site.spacing * 0.14))) continue
+      if (attempt < 32 && !farEnough(x, z, understoryPlaced, Math.min(1.4, site.spacing * 0.12)))
+        continue
+      placed = { x, z }
+      break
+    }
+    if (!placed) {
+      const a = rng() * Math.PI * 2
+      const r = Math.min(site.radius * 0.92, site.trailWidth + 2 + rng() * site.radius * 0.7)
+      placed = { x: Math.cos(a) * r, z: Math.sin(a) * r }
+      if (site.trailWidth > 0 && trailDistance(site, placed.x, placed.z) <= site.trailWidth + 0.5)
+        placed.x =
+          trailCentre(site, placed.z) +
+          (placed.x >= trailCentre(site, placed.z) ? 1 : -1) * (site.trailWidth + 1.4)
+    }
+    understoryPlaced.push(placed)
+    const wave = Math.sin(phase + 6.28 * rng())
+    const baseBoost = meta.item.kind === 'shrub' ? 1.05 : 1.25
+    const scale = baseBoost * (0.78 + rng() * 0.52) * (1 + config.variation * 0.15 * wave)
+    const width = scale * (0.9 + rng() * 0.26)
+    const warmth = config.variation * (0.08 * signed(rng) + wave * 0.04)
+    const value = 0.92 + config.variation * (0.16 * signed(rng) + 0.08 * wave)
+    instances.push({
+      group: canopyGroupCount + (i % Math.max(1, understoryMeta.length)),
+      layer: 'understory',
+      model: meta.modelBase,
+      x: placed.x,
+      y: forestHeight(site, placed.x, placed.z),
+      z: placed.z,
+      yaw: rng() * Math.PI * 2,
+      height: scale,
+      width,
+      depth: width * (0.92 + rng() * 0.16),
+      tint: [value * (1 + warmth), value, value * (1 - warmth * 0.72)],
+    })
+  }
+
+  // 3. Floor fungi, deadwood logs & cliff rocks — nestled near trunk roots, hollows, and trail edges.
+  const floorPlaced = []
+  const minTrailFloor = site.trailWidth + 0.35
+  let lastFungusSpot = null
+  for (let i = 0; i < floorCount; i++) {
+    const meta = floorMeta[i % floorMeta.length]
+    const isFungus = meta.item.kind === 'fungus' || meta.item.kind === 'moss'
+    const isRock = meta.item.kind === 'rock'
+    const anchor =
+      canopyPoints.length && rng() < 0.72
+        ? canopyPoints[Math.floor(rng() * canopyPoints.length)]
+        : understoryPlaced.length
+          ? understoryPlaced[Math.floor(rng() * understoryPlaced.length)]
+          : { x: 0, z: 0 }
+    let placed = null
+    for (let attempt = 0; attempt < 48; attempt++) {
+      let x, z
+      if (isFungus && lastFungusSpot && attempt < 12 && rng() < 0.45) {
+        // Organic fairy-ring / deadwood colony cluster
+        const a = rng() * Math.PI * 2
+        const d = 0.55 + rng() * 1.15
+        x = lastFungusSpot.x + Math.cos(a) * d
+        z = lastFungusSpot.z + Math.sin(a) * d
+      } else if (site.trailWidth > 0 && attempt < 18 && rng() < 0.42) {
+        // Trailside glowing caps, mossy logs & cliff boulders
+        z = (rng() * 1.65 - 0.825) * site.radius
+        const side = rng() < 0.5 ? -1 : 1
+        x = trailCentre(site, z) + side * (minTrailFloor + (0.25 + rng() * 2.4))
+      } else if (attempt < 36) {
+        // Nestled near trunk root collar / shaded hollow
+        const a = rng() * Math.PI * 2
+        const d = (isRock ? 1.8 : 1.05) + rng() * Math.min(4.2, site.spacing * 0.32)
+        x = anchor.x + Math.cos(a) * d
+        z = anchor.z + Math.sin(a) * d
+      } else {
+        const a = rng() * Math.PI * 2
+        const r = Math.sqrt(rng()) * site.radius * 0.94
+        x = Math.cos(a) * r
+        z = Math.sin(a) * r
+      }
+      if (Math.hypot(x, z) > site.radius * 0.98) continue
+      if (site.trailWidth > 0 && trailDistance(site, x, z) <= minTrailFloor) continue
+      if (attempt < 30 && !farEnough(x, z, canopyPoints, isRock ? 1.5 : 0.9)) continue
+      if (attempt < 24 && !farEnough(x, z, floorPlaced, isFungus ? 0.42 : 1.1)) continue
+      placed = { x, z }
+      break
+    }
+    if (!placed) {
+      const z = (rng() * 1.4 - 0.7) * site.radius
+      const side = rng() < 0.5 ? -1 : 1
+      placed = {
+        x: Math.max(
+          -site.radius * 0.9,
+          Math.min(site.radius * 0.9, trailCentre(site, z) + side * (minTrailFloor + 0.9 + rng() * 2.0)),
+        ),
+        z,
+      }
+    }
+    floorPlaced.push(placed)
+    if (isFungus) lastFungusSpot = placed
+    const wave = Math.sin(phase + 6.28 * rng())
+    // Generous human-readable scale on forest floor fungi/molds so bioluminescent caps read cleanly on trail!
+    const baseScale = isFungus ? 1.45 + rng() * 1.15 : isRock ? 0.78 + rng() * 0.72 : 0.85 + rng() * 0.55
+    const scale = baseScale * (1 + config.variation * 0.14 * wave)
+    const width = scale * (0.9 + rng() * 0.24)
+    const warmth = config.variation * (0.06 * signed(rng) + wave * 0.035)
+    const value = 0.94 + config.variation * (0.14 * signed(rng) + 0.07 * wave)
+    instances.push({
+      group: canopyGroupCount + understoryMeta.length + (i % Math.max(1, floorMeta.length)),
+      layer: 'floor',
+      model: meta.modelBase,
+      x: placed.x,
+      y: forestHeight(site, placed.x, placed.z) - (isRock ? meta.item.height * scale * 0.14 : 0),
+      z: placed.z,
+      yaw: rng() * Math.PI * 2,
+      height: scale,
+      width,
+      depth: width * (0.9 + rng() * 0.2),
+      tint: [value * (1 + warmth), value, value * (1 - warmth * 0.72)],
+    })
+  }
+
+  return {
+    config,
+    site,
+    models,
+    instances,
+    s2Biome: {
+      id: biome.id,
+      label: biome.label,
+      shortLabel: biome.shortLabel,
+      groundPreset: biome.groundPreset,
+      atmosphere: { ...biome.atmosphere },
+    },
+  }
+}
+
 export function planForest(query = {}, options = {}) {
+  if (options.s2Biome) {
+    const biome = getS2ForestBiome(options.s2Biome)
+    if (!biome) throw RangeError('Unknown S2 forest biome: ' + options.s2Biome)
+    return planS2Forest(biome, options, query)
+  }
   const config = forestSettings({ variant: query?.variant ?? '', ...options })
   const family = Math.floor(config.seed / 100)
   const rng = random(family + 38177)

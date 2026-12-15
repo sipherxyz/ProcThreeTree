@@ -183,6 +183,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) frameLoop.pause()
   else frameLoop.resume()
 })
+document.addEventListener('close', () => invalidate(), true)
 const effects = modelEffects(renderer, scene, studio.sun, invalidate)
 const bake = impostorSettings(defaults),
   undo = [],
@@ -2449,8 +2450,20 @@ function render(t, delta) {
     if (!woods.active) renderer.shadowMap.needsUpdate = true
     dirty = true
   }
-  const emissionActive = !!(tree && !quad && isEmissionActive(tree.recipe))
-  const emissionPulse = !!(emissionActive && isEmissionAnimated(tree.recipe))
+  const modalOpen = Boolean(document.querySelector('dialog[open]'))
+  const forestEmission = !!(woods.active && !modalOpen && woods.forest?.hasEmission?.())
+  if (forestEmission && !windActive) {
+    woods.forest.updateEmission(t * 0.001)
+    dirty = true
+  }
+  const emissionActive = !!(
+    !woods.active &&
+    tree &&
+    !quad &&
+    !path.active &&
+    isEmissionActive(tree.recipe)
+  )
+  const emissionPulse = !!(emissionActive && !modalOpen && isEmissionAnimated(tree.recipe))
   if (emissionActive) {
     if (!windActive) tree.updateEmission(t * 0.001)
     if (emissionPulse) dirty = true
@@ -2463,8 +2476,13 @@ function render(t, delta) {
       stats()
     }
     if (path.active) path.invalidate()
-    if (woods.active) woods.render(t * 0.001, wind ? windSettings.strength : 0)
-    else if (pair.active) pair.render(tree, light, reference, pairSpan)
+    if (woods.active) {
+      const forestDraw =
+        woods.isS2Forest?.() && bloomSettings.enabled && lookdevMode === 0
+          ? (s, c) => bloomPass.render(() => renderer.render(s, c), bloomSettings)
+          : undefined
+      woods.render(t * 0.001, wind ? windSettings.strength : 0, forestDraw)
+    } else if (pair.active) pair.render(tree, light, reference, pairSpan)
     else if (path.active) renderSpecimen()
     else
       effects.draw(
@@ -2484,6 +2502,7 @@ function render(t, delta) {
     (controls.enabled && controls.autoRotate) ||
     (windActive && windSettings.strength !== 0 && windSettings.speed !== 0) ||
     emissionPulse ||
+    forestEmission ||
     collisionActive ||
     effectsActive ||
     path.running ||

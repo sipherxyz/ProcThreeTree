@@ -551,6 +551,26 @@ footer b {
     right: auto;
   }
 }
+body.forest #lookdevBar {
+  display: none;
+}
+
+/* S2 Forest Panel & Camera Bar skin */
+.forestIntro h1 {
+  font-family: var(--font-serif);
+  letter-spacing: 0.02em;
+}
+.dark #forestCamera {
+  background: color-mix(in srgb, var(--base) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+#forestCamera {
+  border-radius: var(--radius-s2) !important;
+  border: 1px solid var(--line);
+}
+.s2ForestScenes {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--well) 40%, var(--base)), var(--base));
+}
 
 /* Custom 2K/4K PBR Atlas Import UI */
 .atlasGroup {

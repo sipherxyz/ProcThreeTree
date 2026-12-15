@@ -327,4 +327,8 @@ export const footprints = {
   "Ancient Blight Mold": 0.2936,
   "Spirit-Jade Coral Fungus": 0.2586,
   "Cinder-Ash Cup Fungus": 0.4689,
+  "S2 Mossy Tomb Root-Log": 2.2909,
+  "S2 Spirit-Vein Obsidian Cluster": 1.8897,
+  "S2 Blood-Fern Cluster": 1.6297,
+  "S2 Ghost-Mist Reed Tuft": 3.1837,
 }

@@ -459,10 +459,17 @@ S2 TreeGen Studio extends the procedural studio with a dark-fantasy East Asian f
 
 ### Non-destructive S2 Curated Library
 
-The Asset library opens on **S2 · All Curated Preferred**, surfacing 36 bespoke S2 mythic presets alongside curated East Asian and fantasy species while keeping all 1,441 upstream world assets intact.
+The Asset library opens on **S2 · All Curated Preferred** (203 assets), surfacing 52 bespoke S2 mythic presets (34 mythic and ancient trees, 7 eerie shrubs, and 11 fungi, mold, and forest-dressing props) alongside curated East Asian and fantasy species while keeping all 1,441 upstream world assets intact.
 
-- Switch the category picker to **Full Library · All World Assets** in one click to browse all 1,477 assets, or narrow by **S2 · Phong Thần Showcase (Bespoke)** (mythic trees, tall pillars, bushes/shrubs, and fungi/moss clusters), **S2 · Emotion Biomes (Thất Tình & Kính Giới)**, or **S2 Preferred · East Asian & Fantasy Flora**.
+- Switch the category picker to **Full Library · All World Assets** in one click to browse all 1,493 assets, or narrow by **S2 · Phong Thần Showcase (Bespoke)** (mythic trees, tall pillars, bushes/shrubs, and fungi/moss clusters), **S2 · Emotion Biomes (Thất Tình & Kính Giới)**, or **S2 Preferred · East Asian & Fantasy Flora**.
 - All original presets, seeds, and URL links remain intact and backward compatible.
+
+### S2 Curated Multi-Layer Forest Scenes
+
+Switch to **Forest** in the top toolbar to enter curated S2-only dark-fantasy forest scenes with ecologically stratified **Canopy**, **Understory**, and **Floor** layers, custom S2 soil/ground presets, atmospheric ink-mist lighting, and live HDR Spirit Emission.
+
+- Switch scenes in one click from **S2 Curated Forest Scenes**: **Huyết Lâm** (Blood Wutong Grove, default), **Hoàng Tuyền** (Yellow Springs Deadwood), **Côn Lôn** (Celestial Cliff Pines), **Thanh Khâu** (Fox-Dream Sanctuary), **Kính Giới** (Mirror World Abyss), and **Yêu Lâm** (Ten-Thousand Demons Woods).
+- Choose **Library filter (manual)** (or click any habitat/tag filter) to return to manual forest species selection at any time.
 
 ### S2 Extreme & Mythic Morphs
 

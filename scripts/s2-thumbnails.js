@@ -122,7 +122,7 @@ function renderNatureThumb(record, r, foliage) {
   const baseRgb = parseHex(r.leaf || '#5a5a5a')
   const tris = []
   const triCount = idx.length / 3
-  const step = Math.max(1, Math.floor(triCount / 900)) * 3
+  const step = Math.max(1, Math.floor(triCount / 760)) * 3
   for (let i = 0; i < idx.length; i += step) {
     const a = idx[i] * 3
     const b = idx[i + 1] * 3

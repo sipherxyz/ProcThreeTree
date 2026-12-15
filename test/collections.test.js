@@ -24,7 +24,7 @@ test('every model has a collection and the original 568 IDs retain their names',
   const all = new Set(Object.values(collections).flatMap((group) => Object.keys(group)))
   assert.deepEqual(all, new Set(assetCatalog.map((s) => s.name)))
   assert.equal(Object.keys(newCollections).length, 9)
-  assert.equal(sceneryCatalog.length, 60)
+  assert.equal(sceneryCatalog.length, 62)
   const names = added.map((s) => s.name)
   assert.deepEqual(Object.keys(collections.expansion), names)
   assert.deepEqual(

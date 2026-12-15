@@ -31,8 +31,8 @@ import {
 import { resolveSpecies } from './plants/kutch.js'
 import { extremeDefaults, extremeLimits } from './extreme.js'
 import { emissionDefaults, emissionLimits, emissionOptions } from './emission.js'
-import { s2Presets, s2DefaultSpecies } from './s2-presets.js'
-import { s2FloraTrees, s2FloraShrubs, s2FloraNature } from './s2-flora.js'
+import { s2Presets, s2TreeRecords, s2DefaultSpecies } from './s2-presets.js'
+import { s2FloraTrees, s2FloraShrubs, s2FloraNature, s2FloraRecords } from './s2-flora.js'
 // Lengths other than height and radius are relative to a 10 m specimen.
 const base = {
   seed: 334,
@@ -2259,10 +2259,18 @@ export const presets = {
   Frailejón,
   'Páramo Bamboo': paramoBamboo,
   ...countryPresets,
-  ...s2Presets,
-  ...s2FloraShrubs,
-  ...s2FloraTrees,
-  ...s2FloraNaturePresets,
+  ...Object.fromEntries(
+    [...s2TreeRecords, ...s2FloraRecords]
+      .sort((a, b) => a.id - b.id)
+      .map((r) => [
+        r.name,
+        s2Presets[r.name] ??
+          s2FloraShrubs[r.name] ??
+          s2FloraTrees[r.name] ??
+          s2FloraNaturePresets[r.name],
+      ])
+      .filter(([, p]) => p),
+  ),
 }
 const sources = []
 for (const [name, p] of Object.entries(presets)) {
