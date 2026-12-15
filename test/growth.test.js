@@ -120,7 +120,9 @@ test('forest age changes only tree models, keeping the original placement and ne
 
 test('saplings keep viable foliage before veteran snags appear', () => {
   for (const { name: species, isTree } of speciesCatalog) {
-    if (!isTree) continue
+    const base = rules({ species })
+    if (!isTree || base.density === 0 || ['winter', 'dead', 'charred', 'lightning'].includes(base.habit))
+      continue
     const { wood, foliage, leaves } = grow({ species, growth: { age: 1 } })
     assert.ok(leaves && wood.index.count && foliage.index.count, species)
     wood.dispose()

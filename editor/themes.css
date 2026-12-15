@@ -1,91 +1,53 @@
-/* Same tokens for the working UI and the miniature workspace on each swatch. */
-[data-theme='light'] {
-  --base: #ffffff;
-  --ink: #182820;
-  --muted: #54655d;
-  --line: #dbe3de;
-  --well: #edf1ee;
-  --accent: #096a50;
+/* S2 Huli: Nine Tails of Vengeance theme tokens (shared by UI and theme swatches). */
+[data-theme='s2-obsidian'] {
+  --base: #100f0e;
+  --ink: #efe6d5;
+  --muted: #9a8d78;
+  --line: #2d261f;
+  --well: #1a1714;
+  --accent: #d4a857;
+  --seal: #c9382e;
+  --jade: #52b8a5;
 }
-[data-theme='dark'] {
-  --base: #151d1b;
-  --ink: #ecf3ee;
-  --muted: #a1b5ae;
-  --line: #354641;
-  --well: #222e2a;
-  --accent: #78ddaf;
+[data-theme='s2-foxfire'] {
+  --base: #130d0e;
+  --ink: #f6e9dc;
+  --muted: #aa8f87;
+  --line: #3a2427;
+  --well: #1f1416;
+  --accent: #e55242;
+  --seal: #c9382e;
+  --jade: #e3b25b;
 }
-[data-theme='coast'] {
-  --base: #f8fbff;
-  --ink: #132642;
-  --muted: #485e78;
-  --line: #c9d7ea;
-  --well: #e5eef9;
-  --accent: #1459bc;
+[data-theme='s2-xuan'] {
+  --base: #f5efe4;
+  --ink: #1e1915;
+  --muted: #6e6150;
+  --line: #d4c6ae;
+  --well: #eae1d0;
+  --accent: #a62c24;
+  --seal: #a62c24;
+  --jade: #2b7a6b;
 }
-[data-theme='midnight'] {
-  --base: #111927;
-  --ink: #eff6ff;
-  --muted: #a9bad5;
-  --line: #334360;
-  --well: #1b293f;
-  --accent: #79cfff;
+[data-theme='s2-mirror'] {
+  --base: #0d1219;
+  --ink: #e5eef5;
+  --muted: #8499ad;
+  --line: #263648;
+  --well: #151e29;
+  --accent: #6bc7d4;
+  --seal: #b83b46;
+  --jade: #7de2d1;
 }
-[data-theme='sandstone'] {
-  --base: #fff9ec;
-  --ink: #3b281d;
-  --muted: #735743;
-  --line: #e0ceb6;
-  --well: #f2e6d3;
-  --accent: #9c3d1a;
-}
-[data-theme='graphite'] {
-  --base: #1e1e21;
-  --ink: #f6f6f8;
-  --muted: #b9b9c3;
-  --line: #45454b;
-  --well: #2c2c31;
-  --accent: #ffb768;
-}
-[data-theme='plum'] {
-  --base: #241c30;
-  --ink: #f8f2ff;
-  --muted: #c7b5d6;
-  --line: #504260;
-  --well: #352942;
-  --accent: #e0adff;
-}
-[data-theme='alpine'] {
-  --base: #f4f7fc;
-  --ink: #162f47;
-  --muted: #47617c;
-  --line: #c6d5e3;
-  --well: #e3edf5;
-  --accent: #095caa;
-}
-[data-theme='ember'] {
-  --base: #251f1c;
-  --ink: #fff4e7;
-  --muted: #cab9ab;
-  --line: #52453d;
-  --well: #392d28;
-  --accent: #ff996c;
-}
-[data-theme='lagoon'] {
-  --base: #0d2630;
-  --ink: #e0fbff;
-  --muted: #97bfc6;
-  --line: #2f5660;
-  --well: #173b47;
-  --accent: #57e0de;
-}
-[data-theme='orchid'] {
-  --base: #fbf5fa;
-  --ink: #3a2442;
-  --muted: #745977;
-  --line: #dfcede;
-  --well: #f2e6f1;
-  --accent: #962d75;
+[data-theme='s2-jade'] {
+  --base: #0f1614;
+  --ink: #e8f0e8;
+  --muted: #879e96;
+  --line: #283a34;
+  --well: #17221f;
+  --accent: #6ec4a6;
+  --seal: #c9382e;
+  --jade: #6ec4a6;
 }
 [data-theme='contrast'] {
   --base: #050505;
@@ -94,6 +56,8 @@
   --line: #9e9e9e;
   --well: #1c1c1c;
   --accent: #ffeb34;
+  --seal: #ff4b3e;
+  --jade: #5ff5d2;
 }
 :root {
   --soft: color-mix(in srgb, var(--accent) 13%, var(--base));
@@ -116,17 +80,8 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.brand path:nth-child(1) {
-  fill: var(--accent);
-}
-.brand path:nth-child(2) {
-  fill: color-mix(in srgb, var(--accent) 70%, var(--base));
-}
-.brand path:nth-child(3) {
-  fill: color-mix(in srgb, var(--accent) 72%, var(--ink));
-}
-.brand path:nth-child(4) {
-  fill: color-mix(in srgb, var(--accent) 84%, var(--base));
+.dark {
+  color-scheme: dark;
 }
 #theme[aria-expanded='true'] {
   background: var(--soft);

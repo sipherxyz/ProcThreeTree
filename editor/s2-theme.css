@@ -1,0 +1,694 @@
+/* S2 (Huli: Nine Tails of Vengeance / Phong Thần Bảng) UI & UX skin.
+ * Visual language: dark obsidian lacquer, warm Xuan-paper ivory, antique Zhou
+ * bronze-gold hairlines, cinnabar fox-fire seal accents, chamfered framing,
+ * classical serif display typography and diamond-thumb martial sliders. */
+
+:root {
+  --font-serif:
+    'Cactus Classical Serif', 'Noto Serif SC', 'Songti SC', 'Palatino Linotype', 'Book Antiqua', Georgia,
+    serif;
+  --seal: #c9382e;
+  --jade: #52b8a5;
+  --radius-s2: 3px;
+}
+
+/* Header & Brand */
+header {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--well) 55%, var(--base)), var(--base));
+  border-bottom: 1px solid var(--line);
+}
+header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent) 45%, transparent) 22%,
+    color-mix(in srgb, var(--accent) 75%, transparent) 50%,
+    color-mix(in srgb, var(--accent) 45%, transparent) 78%,
+    transparent 100%
+  );
+}
+.brand {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  gap: 0;
+}
+.brand span {
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  margin-left: 8px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.brand svg {
+  width: 32px;
+  height: 32px;
+  margin-right: 10px;
+}
+.brand .seal-bg {
+  fill: var(--seal);
+}
+.brand .seal-frame {
+  stroke: var(--accent);
+}
+.brand .seal-glyph {
+  fill: #f8efe0;
+}
+
+/* Sharp architectural control geometry */
+button,
+#github,
+.segment,
+.segment button,
+.search,
+.picker select,
+select,
+input[type='color'],
+.row > div,
+.seed,
+#groups button,
+#filterToggle,
+#libraryViews,
+#libraryViews button,
+.popover,
+dialog,
+#themePicker,
+#tools,
+.top button,
+.top select {
+  border-radius: var(--radius-s2) !important;
+}
+
+button {
+  letter-spacing: 0.01em;
+}
+
+/* Primary CTA & Fox-Fire Mutate in Cinnabar Seal Red */
+button.primary,
+.extremePresets button.mutateBtn {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--seal) 92%, #ff7a59),
+    color-mix(in srgb, var(--seal) 94%, #5c100d)
+  );
+  color: #fbf4e8;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--seal));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 198, 0.22),
+    0 2px 10px rgba(0, 0, 0, 0.28);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+button.primary:hover:not(:disabled),
+.extremePresets button.mutateBtn:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--seal) 80%, #ff8b66),
+    color-mix(in srgb, var(--seal) 92%, #751510)
+  );
+  color: #fffaf0;
+  border-color: var(--accent);
+}
+
+/* Center mode switcher (Mesh / Forest / Path trace / Impostor) */
+.segment {
+  background: var(--well);
+  border: 1px solid var(--line);
+  padding: 3px;
+}
+.segment button {
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.segment button.active {
+  background: color-mix(in srgb, var(--accent) 14%, var(--base));
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: none;
+}
+
+/* Panel bars & Editorial Headings */
+h2.panelBar {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--line);
+}
+#count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+#identity {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--well) 45%, var(--base)), var(--base));
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+#identity h1 {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+#latin {
+  font-family: var(--font-serif);
+  color: var(--accent);
+  font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  opacity: 0.9;
+}
+
+/* Inspector Nav Tabs with bronze diamond accent */
+nav button {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  position: relative;
+}
+nav button.active::after {
+  content: '◆';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 7px;
+  line-height: 1;
+  color: var(--accent);
+  background: var(--base);
+  padding: 0 3px;
+}
+
+/* Collapsible Inspector Sections */
+summary {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
+  font-weight: 650;
+  color: var(--ink);
+}
+details {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+}
+
+/* Martial Diamond-Thumb Sliders */
+input[type='range'] {
+  background: linear-gradient(
+      to right,
+      var(--accent) var(--pct),
+      color-mix(in srgb, var(--edge) 85%, transparent) var(--pct)
+    )
+    center/100% 2px no-repeat;
+}
+input[type='range']::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: var(--base);
+  border: 1.7px solid var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.12s,
+    background 0.12s;
+}
+input[type='range']:hover::-webkit-slider-thumb {
+  background: var(--accent);
+  transform: rotate(45deg) scale(1.15);
+}
+input[type='range']::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: var(--base);
+  border: 1.7px solid var(--accent);
+}
+
+/* S2 Extreme Archetype Chips */
+.extremePresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 13px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--well) 70%, var(--base));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s2);
+}
+.extremePresets button {
+  min-height: 27px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 560;
+  border-radius: 2px !important;
+  border: 1px solid var(--line);
+  background: var(--base);
+  color: var(--label);
+}
+.extremePresets button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--soft);
+}
+.extremePresets button.mutateBtn {
+  min-height: 27px;
+  padding: 3px 10px;
+}
+
+/* Asset Library Cards — Lacquer Museum Shrine Framing */
+#trees:not(.compact, .details) .tree {
+  border-radius: var(--radius-s2) !important;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  background: radial-gradient(
+    circle at 50% 40%,
+    color-mix(in srgb, var(--well) 90%, var(--accent) 4%),
+    color-mix(in srgb, var(--base) 92%, #000 8%)
+  );
+  position: relative;
+}
+.dark #trees:not(.compact, .details) .tree {
+  background: radial-gradient(circle at 50% 40%, #24201c 0%, #141210 85%);
+}
+.tree:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--line));
+  background: radial-gradient(
+    circle at 50% 40%,
+    color-mix(in srgb, var(--accent) 14%, var(--well)),
+    var(--base)
+  );
+}
+.tree.selected,
+.tree.selected:hover {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.28);
+  color: var(--accent);
+}
+.tree svg {
+  border-radius: 2px;
+  background: var(--seal);
+  color: #fff6e8;
+}
+#trees:not(.compact, .details) .tree span {
+  font-size: 11.5px;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+}
+
+/* Describe-a-tree & Custom Leaves CTA buttons */
+#describeTree,
+#customLeaves {
+  border-radius: var(--radius-s2) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: linear-gradient(90deg, var(--soft), color-mix(in srgb, var(--well) 60%, var(--base)));
+}
+#describeTree:hover,
+#customLeaves:hover {
+  border-color: var(--accent);
+}
+
+/* Seed shuffle & tag pills */
+#shuffle {
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: var(--soft);
+  color: var(--accent);
+}
+.tagList button {
+  border-radius: 2px !important;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  border: 1px solid var(--line);
+}
+.tagList button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Sumi-e Ink Wash & Xuan Paper 3D Stage Backdrops */
+#stage {
+  background:
+    radial-gradient(ellipse at 50% 40%, #faf5eb 4%, transparent 66%),
+    linear-gradient(180deg, #ede5d5 0%, #e4d9c4 62%, #d5c7ae 100%);
+}
+.dark #stage:not([data-env]),
+#stage[data-env='dark'] {
+  background: radial-gradient(ellipse at 50% 42%, #2f2a24 0%, #191614 56%, #0c0b0a 100%);
+}
+:root[data-theme='s2-foxfire'] #stage:not([data-env]) {
+  background: radial-gradient(ellipse at 50% 42%, #352122 0%, #1a1112 58%, #0d0809 100%);
+}
+:root[data-theme='s2-mirror'] #stage:not([data-env]) {
+  background: radial-gradient(ellipse at 50% 42%, #223040 0%, #121a24 58%, #090d13 100%);
+}
+:root[data-theme='s2-jade'] #stage:not([data-env]) {
+  background: radial-gradient(ellipse at 50% 42%, #21322c 0%, #111b18 58%, #090e0c 100%);
+}
+#stage[data-env='warm'] {
+  background:
+    radial-gradient(ellipse at 32% 35%, #fff5dd 0%, transparent 58%),
+    linear-gradient(180deg, #dfc09d 0%, #ead6b8 60%, #cbb08c 100%);
+}
+
+/* Floating Stage Toolbars & Popovers */
+#tools,
+.top > button,
+.top > select,
+#effectDock > button,
+.popover,
+dialog,
+#themePicker {
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34);
+}
+.dark #tools,
+.dark .top > button,
+.dark .top > select,
+.dark #effectDock > button {
+  background: color-mix(in srgb, var(--base) 86%, transparent);
+  backdrop-filter: blur(10px);
+}
+#tools button.lit {
+  color: var(--accent);
+  background: var(--soft);
+}
+#tools button#collision.lit {
+  color: var(--jade);
+  background: color-mix(in srgb, var(--jade) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jade) 45%, transparent);
+}
+#tools button#bloom.lit {
+  color: #f4c96b;
+  background: color-mix(in srgb, #f4c96b 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #f4c96b 45%, transparent);
+}
+.bloomQuick {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+.tiles:has(> :nth-child(4)):not([data-kind='bark']) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.tiles[data-kind='bark']:has(> :nth-child(5)) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+/* Footer Telemetry Bar */
+footer {
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--well) 35%, var(--base));
+}
+footer b {
+  background: var(--jade);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--jade) 65%, transparent);
+}
+#status {
+  font-family: var(--font-serif);
+  letter-spacing: 0.04em;
+}
+#stats strong {
+  color: var(--ink);
+}
+
+/* Reset bar */
+#resetbar {
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--well) 35%, var(--base));
+}
+#reset {
+  border: 1px solid var(--line);
+}
+#reset:hover {
+  border-color: var(--seal);
+  color: var(--seal);
+}
+
+/* Fix tight width on numeric slider readout + unit suffix (e.g. "0.50 Hz", "100 %") */
+.field:has(input[type='range']) {
+  gap: 10px;
+  grid-template-columns: minmax(92px, 0.96fr) minmax(48px, 1fr) 70px;
+}
+.row > div {
+  padding: 0 6px;
+  gap: 3px;
+}
+.row > div em {
+  flex-shrink: 0;
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+.row > div em:empty {
+  display: none;
+}
+
+/* S2 Lookdev Calibration Toolbar (PBR / UV Checker / Clay Sculpt / Backlit 150°) */
+#lookdevBar {
+  position: absolute;
+  top: 20px;
+  right: 102px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: color-mix(in srgb, var(--base) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s2);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 22%, transparent);
+}
+#lookdevBar[hidden] {
+  display: none;
+}
+#lookdevBar .ld-modes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+#lookdevBar button {
+  min-height: 26px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--label);
+  border: 1px solid transparent;
+  border-radius: 2px !important;
+  gap: 5px;
+}
+#lookdevBar button:hover:not(:disabled) {
+  background: var(--well);
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--line) 85%, transparent);
+}
+#lookdevBar button.ld-pill[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--base));
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+#lookdevBar[data-lookdev-mode='1'] button.ld-pill[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--jade) 18%, var(--base));
+  color: var(--jade);
+  border-color: color-mix(in srgb, var(--jade) 58%, var(--line));
+}
+#lookdevBar .ld-sep {
+  display: block;
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+  margin: 0 2px;
+}
+#lookdevBar button.ld-backlit svg {
+  width: 13px;
+  height: 13px;
+}
+#lookdevBar button.ld-backlit[aria-pressed='true'] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #f0be52 24%, var(--base)),
+    color-mix(in srgb, var(--seal) 22%, var(--base))
+  );
+  color: #f6cd6d;
+  border-color: color-mix(in srgb, #f0be52 70%, var(--seal));
+  box-shadow: 0 0 10px color-mix(in srgb, #f0be52 28%, transparent);
+}
+@container (max-width: 960px) {
+  #lookdevBar {
+    top: 62px;
+    left: 20px;
+    right: auto;
+  }
+}
+
+/* Custom 2K/4K PBR Atlas Import UI */
+.atlasGroup {
+  padding: 8px;
+  background: color-mix(in srgb, var(--well) 62%, var(--base));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s2);
+  margin-bottom: 10px;
+}
+.atlasHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+.atlasHead strong {
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+.atlasHeadActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.atlasRes {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--base);
+  border: 1px solid var(--line);
+}
+.atlasRes.loaded {
+  color: var(--jade);
+  border-color: color-mix(in srgb, var(--jade) 50%, var(--line));
+  background: color-mix(in srgb, var(--jade) 12%, var(--base));
+}
+.atlasClear {
+  min-height: 22px !important;
+  height: 22px;
+  padding: 0 7px !important;
+  font-size: 10.5px;
+  border: 1px solid var(--line);
+  background: var(--base);
+  color: var(--label);
+}
+.atlasClear:hover:not(:disabled) {
+  border-color: var(--seal);
+  color: var(--seal);
+}
+.atlasGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.atlasSlot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  background: var(--base);
+  border: 1px dashed color-mix(in srgb, var(--line) 90%, var(--accent));
+  border-radius: var(--radius-s2);
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+.atlasSlot:hover {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.atlasSlot.loaded {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--jade) 55%, var(--line));
+}
+.atlasThumb {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--well) 85%, #000);
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 500;
+}
+.atlasThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.atlasLabel {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--label);
+  letter-spacing: 0.02em;
+}
+.atlasDim {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  color: var(--muted);
+  line-height: 1.1;
+}
+.atlasSlot.loaded .atlasDim {
+  color: var(--accent);
+}
+.atlasRemove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  padding: 0 !important;
+  font-size: 12px;
+  line-height: 1;
+  background: rgba(12, 11, 10, 0.78) !important;
+  color: #f8efe0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.atlasSlot:hover .atlasRemove,
+.atlasRemove:focus-visible {
+  opacity: 1;
+}
+.atlasRemove:hover {
+  border-color: var(--seal);
+  color: #ff7a6b !important;
+}

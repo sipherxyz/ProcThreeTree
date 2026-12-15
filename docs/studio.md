@@ -452,3 +452,36 @@ For fruit, blossoms or whole wildflower patches, export **Close-up · 3D**. [See
 | **H** | Toggle the sidebars |
 | **Ctrl** or **Cmd** + **Z** | Undo a recipe edit |
 | **Ctrl** or **Cmd** + **Shift** + **Z** | Redo |
+
+## S2 Phong Thần Bảng Edition
+
+S2 TreeGen Studio extends the procedural studio with a dark-fantasy East Asian flora workflow built for *Huli: Nine Tails of Vengeance* (Unreal Engine 5.8).
+
+### Non-destructive S2 Curated Library
+
+The Asset library opens on **S2 · All Curated Preferred**, surfacing 36 bespoke S2 mythic presets alongside curated East Asian and fantasy species while keeping all 1,441 upstream world assets intact.
+
+- Switch the category picker to **Full Library · All World Assets** in one click to browse all 1,477 assets, or narrow by **S2 · Phong Thần Showcase (Bespoke)** (mythic trees, tall pillars, bushes/shrubs, and fungi/moss clusters), **S2 · Emotion Biomes (Thất Tình & Kính Giới)**, or **S2 Preferred · East Asian & Fantasy Flora**.
+- All original presets, seeds, and URL links remain intact and backward compatible.
+
+### S2 Extreme & Mythic Morphs
+
+Open **Shape → S2 Extreme & Mythic** to sculpt dark-fantasy silhouettes beyond standard botanical growth.
+
+- Apply one-click archetypes (**Natural**, **Cliff Dragon**, **Haunted Claw**, **Demon Cage**, **Tribulation Snag**, **Mirror Invert**) or randomise extreme parameters for rapid exploration.
+- Tune **Spiral torsion**, **Gnarl & kinks**, **Burls & knots**, **Claw hook**, **Split / braided bole**, **Hollow & ribs**, **Deadwood snags**, **Thorns & spikes**, **Hanging tendrils**, **Arched roots**, **Canopy warp**, **Cliff / wind bias**, **Sweep direction**, and **Branch topology**, alongside S2 growth conditions (**S2 · Ancient gnarled**, **S2 · Cliff bonsai**, **S2 · Demon blight**, **S2 · Mirror spectral**).
+
+### S2 Spirit Emission & HDR Bloom
+
+Open **Material → S2 Spirit Emission** (available on trees, shrubs, and nature/fungi assets) to author bioluminescent and supernatural glow.
+
+- Start from a quick preset (**Foxfire Heartwood**, **Spirit Lantern Blooms**, **Mirror Bioluminescence**, **Celestial Veins**, **Abyssal Spore**) or dial **Mode** (`fissures`, `tips`, `veins`, `spores`, `rim`, `full`), anatomical **Target** (`woodPart` routing: `auto`, `trunk`, `branches`, `roots`, `tendrils`, `leaves`, `organs`, `fungi`, `all`), colour, HDR intensity, pulse speed, threshold, and coverage.
+- Toggle **HDR Bloom** in the bottom viewport toolbar for the alpha-safe 6-mip additive bloom pass.
+- Exporting **3D model · Binary (GLB)** writes `emissiveMap` plus the per-vertex `_S2_EMISSIVE_MASK` attribute so Unreal Engine 5.8 materials reproduce the exact Studio focal zones.
+
+### AAA Botanical Lookdev & Collision Test Lab
+
+- **World-scale UV parity & dual-scale bark PBR:** Bark UVs hold consistent texel density across trunks, collars, and branches with fluted junctions, layered micro/macro bark detail, 3D curved backlit foliage, and sculpted fruits/blossoms.
+- **Lookdev calibration bar:** Switch viewport shading between **PBR**, **UV Checker** (world-scale texel grid), and **Clay Sculpt** (neutral silhouette and junction matcap), or toggle **Backlit 150°** to swing the key light behind the canopy for foliage translucency checks.
+- **Custom PBR Atlas hook:** Open **Material → Custom PBR Atlas (S2 / Megascans)** to load external 2K/4K PNG/JPG/WebP bark or foliage PBR map sets directly onto the active asset.
+- **Collision & Contact Test Lab:** Click the **Collision & Contact Test Lab** shield button in the bottom viewport toolbar to inspect fitted trunk, branch, and foliage colliders, probe clearance with a 1.80 m character capsule, and test solid/brush contact feedback against the live mesh.

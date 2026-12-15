@@ -6,6 +6,7 @@ const fruitProfiles = {
   'Avocado Tree': ['avocado', 0.318, 0.448],
   'Lemon Tree': ['lemon', 0.326, 0.446],
   'Peach Tree': ['peach', 0.37, 0.38],
+  'Immortal Flat-Peach Tree': ['peach', 0.42, 0.3],
   'Almond Tree': ['almond', 0.218, 0.303],
   'Apricot Tree': ['apricot', 0.29, 0.302],
   'Sweet Cherry Tree': ['cherry', 0.218, 0.229],
@@ -101,31 +102,91 @@ export function treeBloom(
   if (fruitShape(form)) {
     const apple = form === 'apple'
     const [profile, radius, half] = fruitProfiles[p.species] ?? [form, apple ? 0.41 : 0.39, 0.39]
-    const core = shift(base, dir, 0.56 * len)
-    if (profile !== form) tube(start, core, 0.012 * len, 0.008 * len, green)
-    bead(core, dir, len * radius, len * half, colour, compact ? 14 : 28, compact ? 9 : 18, profile)
-    bead(
-      shift(core, dir, len * (profile === 'apple' ? 0.311 : half * 0.99)),
-      dir,
-      len * 0.061,
-      len * 0.021,
-      new Color('#74462e'),
-      compact ? 4 : 7,
-      compact ? 2 : 4,
-    )
-    if (apple) tube(start, core, 0.016 * len, 0.01 * len, green)
-    for (let i = 0; i < 5; i++)
-      blade(
-        apple ? shift(start, dir, 0.063 * len) : start,
-        dir,
-        around((i * 2 * PI) / 5),
-        len * 0.16,
-        len * 0.029,
-        len * 0.018,
-        -len * 0.017,
-        green,
-        compact ? { rows: 2, cols: 2 } : undefined,
+    const isPeach = profile === 'peach' || profile === 'apricot'
+    const calyxTint = green.clone().multiplyScalar(0.84)
+    const stemTint = green.clone().lerp(new Color('#6d5238'), 0.42)
+    const blushTint = colour.clone().lerp(new Color('#ff927a'), isPeach ? 0.24 : 0.1)
+
+    function emitFruit(origin, axis, fLen, fTint, fCompact, fPhase) {
+      const fAround = frame(axis)
+      const curveSide = fAround(fPhase)
+      // Curved hanging pedicel stem with woody receptacle swelling
+      const pedMid = shift(origin, axis, fLen * 0.14).addScaledVector(curveSide, fLen * 0.045)
+      const attach = shift(origin, axis, fLen * 0.27).addScaledVector(curveSide, fLen * 0.025)
+      const core = shift(attach, axis, fLen * Math.max(0.24, half * 0.86))
+      tube(origin, pedMid, 0.017 * fLen, 0.013 * fLen, stemTint, fCompact ? 4 : 6)
+      tube(pedMid, attach, 0.013 * fLen, 0.022 * fLen, stemTint, fCompact ? 4 : 6)
+      // Sculpted fruit body (suture cleft for peaches, ribbed lobes for persimmons/cherries)
+      bead(core, axis, fLen * radius, fLen * half, fTint, fCompact ? 14 : 28, fCompact ? 9 : 18, profile)
+      // Pointed apical tip on peaches/apricots/lemons, or sunken blossom end scar on apples
+      const apex = shift(core, axis, fLen * (profile === 'apple' ? 0.311 : half * 0.98))
+      if (isPeach || profile === 'lemon') {
+        bead(
+          apex,
+          axis,
+          fLen * (isPeach ? 0.072 : 0.064),
+          fLen * (isPeach ? 0.056 : 0.072),
+          fTint.clone().lerp(new Color('#ffe5c8'), 0.18),
+          fCompact ? 5 : 9,
+          fCompact ? 3 : 5,
+        )
+      } else {
+        bead(
+          apex,
+          axis,
+          fLen * 0.061,
+          fLen * 0.021,
+          new Color('#74462e'),
+          fCompact ? 4 : 7,
+          fCompact ? 2 : 4,
+        )
+      }
+      // 5-lobed cupped calyx hugging the fruit shoulder
+      const calyxBase = shift(attach, axis, fLen * 0.03)
+      for (let i = 0; i < 5; i++) {
+        blade(
+          calyxBase,
+          axis,
+          fAround(fPhase + (i * 2 * PI) / 5),
+          fLen * (isPeach ? 0.19 : 0.17),
+          fLen * 0.044,
+          fLen * 0.055,
+          -fLen * 0.036,
+          calyxTint,
+          {
+            rows: fCompact ? 2 : 4,
+            cols: fCompact ? 2 : 3,
+            fold: 0.45,
+            shape: 0.65,
+          },
+        )
+      }
+    }
+
+    emitFruit(base, dir, len, blushTint, compact, phase)
+
+    // Natural multi-fruit cluster (secondary smaller fruit + immature bud) on macro hero shoots
+    if (!compact) {
+      const twinSide = around(phase + 2.15)
+      const twinDir = dir.clone().multiplyScalar(0.84).addScaledVector(twinSide, 0.54).normalize()
+      const twinBase = shift(base, dir, len * 0.06).addScaledVector(twinSide, len * 0.06)
+      emitFruit(twinBase, twinDir, len * 0.72, colour.clone().multiplyScalar(0.92), true, phase + 1.4)
+
+      const budSide = around(phase - 1.95)
+      const budDir = dir.clone().multiplyScalar(0.76).addScaledVector(budSide, 0.65).normalize()
+      const budTip = shift(base, budDir, len * 0.24)
+      tube(base, budTip, len * 0.011, len * 0.008, stemTint, 4)
+      bead(
+        shift(budTip, budDir, len * 0.065),
+        budDir,
+        len * 0.075,
+        len * 0.092,
+        green.clone().lerp(colour, 0.35),
+        7,
+        5,
+        isPeach ? 'peach' : undefined,
       )
+    }
     return
   }
   if (form === 'brush' && (p.species === 'Coast Banksia' || p.species === 'Firewood Banksia')) {
@@ -296,36 +357,83 @@ export function treeBloom(
   const hub = shift(start, dir, len * throat)
   if (throat) tube(start, hub, len * 0.044, len * (fire ? 0.075 : 0.172), colour, 14)
   const cherry = p.species === 'Cherry Bloom'
-  const count = magnolia ? 9 : cherry ? 15 : fire ? 4 : 5
+  const lushPeach =
+    !compact && (p.species === 'Immortal Flat-Peach Tree' || p.species === 'Qingqiu Spirit Azalea')
+  const count = magnolia ? 9 : cherry ? 15 : lushPeach ? 10 : fire ? 4 : 5
+  const calyxColor = green.clone().multiplyScalar(0.82)
+  // 5-sepal cupped green calyx anchoring the corolla from underneath
+  if (!fire && !compact) {
+    const sepBase = shift(start, dir, len * 0.015)
+    for (let s = 0; s < 5; s++) {
+      blade(
+        sepBase,
+        dir,
+        around(phase + ((s + 0.5) * 2 * PI) / 5),
+        len * 0.165,
+        len * 0.042,
+        len * 0.048,
+        -len * 0.032,
+        calyxColor,
+        { rows: 3, cols: 2, fold: 0.42, shape: 0.62 },
+      )
+    }
+  }
   for (let i = 0; i < count; i++) {
-    const ray = around(phase + i * (magnolia || cherry ? turn : (2 * PI) / count))
-    const whorl = magnolia ? Math.floor(i / 3) : cherry ? Math.floor(i / 5) : 0
+    const ray = around(
+      phase +
+        (lushPeach
+          ? (i % 5) * ((2 * PI) / 5) + (i >= 5 ? PI / 5 : 0)
+          : i * (magnolia || cherry ? turn : (2 * PI) / count)),
+    )
+    const whorl = magnolia ? Math.floor(i / 3) : cherry || lushPeach ? Math.floor(i / 5) : 0
     const wide = pea && i === 0
-    const spread = fire ? 0.19 : trumpet ? 0.36 : pea && !wide ? 0.26 : 0.49 - 0.089 * whorl
-    const width = fire ? 0.05 : wide ? 0.34 : pea ? 0.138 : form === 'floss' ? 0.172 : 0.224
-    const rise = fire ? 0.125 : trumpet ? 0.242 : magnolia ? 0.41 + 0.16 * whorl : pea ? 0.46 : 0.215
+    const spread = fire ? 0.19 : trumpet ? 0.36 : pea && !wide ? 0.26 : 0.49 - 0.095 * whorl
+    const width = fire
+      ? 0.05
+      : wide
+        ? 0.34
+        : pea
+          ? 0.138
+          : form === 'floss'
+            ? 0.172
+            : lushPeach
+              ? 0.245
+              : 0.224
+    const rise = fire
+      ? 0.125
+      : trumpet
+        ? 0.242
+        : magnolia
+          ? 0.41 + 0.16 * whorl
+          : pea
+            ? 0.46
+            : lushPeach
+              ? 0.21 + 0.11 * whorl
+              : 0.215
     const marked = i === 0 && ['Royal Poinciana', 'Blue Palo Verde'].includes(p.species)
     const col = marked
       ? colour.clone().lerp(new Color(p.species === 'Blue Palo Verde' ? '#ee530e' : '#fff1cb'), 0.72)
-      : colour
+      : lushPeach
+        ? colour.clone().lerp(new Color('#fff4f8'), 0.18 * whorl)
+        : colour
     blade(
       shift(hub, ray, len * (fire ? 0.06 : throat * 0.26)),
       dir,
       ray,
       len * spread,
-      len * width * (cherry ? 1 - 0.13 * whorl : 1),
+      len * width * (cherry || lushPeach ? 1 - 0.14 * whorl : 1),
       len * (rise + (cherry ? 0.084 * whorl : 0) + 0.055 * sin(phase + i * 23)),
-      len * (fire ? 0.081 : trumpet ? 0.02 : -0.089),
+      len * (fire ? 0.081 : trumpet ? 0.02 : lushPeach ? -0.105 : -0.089),
       cherry ? col.clone().lerp(new Color(0xffffff), 0.12 * whorl) : col,
       {
         panel: 1,
-        fold: 0.28,
+        fold: lushPeach ? 0.36 : 0.28,
         shape: magnolia ? 0.59 : 0.77,
         flare: 1.15,
         ripple: magnolia ? 0.039 : 0.103,
         phase: phase + i,
-        rows: 10,
-        cols: 6,
+        rows: compact ? 5 : 10,
+        cols: compact ? 3 : 6,
       },
     )
   }
@@ -334,8 +442,26 @@ export function treeBloom(
     dir,
     len * (trumpet ? 0.165 : 0.088),
     len * (magnolia ? 0.28 : 0.121),
-    magnolia ? new Color('#d8bf92') : colour,
+    magnolia ? new Color('#d8bf92') : colour.clone().lerp(pollen, 0.35),
   )
+  // Flanking closed blossom bud on macro hero blooms for botanical realism
+  if (!compact && !fire && !magnolia && (lushPeach || form === 'bloom' || form === 'raceme')) {
+    const budRay = around(phase + 2.35)
+    const budDir = dir.clone().multiplyScalar(0.72).addScaledVector(budRay, 0.69).normalize()
+    const budFoot = shift(base, dir, len * 0.08)
+    const budNeck = shift(budFoot, budDir, len * 0.24)
+    tube(budFoot, budNeck, len * 0.011, len * 0.008, calyxColor, 4)
+    bead(shift(budNeck, budDir, len * 0.045), budDir, len * 0.058, len * 0.055, calyxColor, 6, 3)
+    bead(
+      shift(budNeck, budDir, len * 0.115),
+      budDir,
+      len * 0.072,
+      len * 0.105,
+      colour.clone().multiplyScalar(0.88),
+      7,
+      5,
+    )
+  }
   if (form === 'floss') {
     const ivory = new Color('#ffedc4')
     const end = shift(hub, dir, 0.42 * len)
@@ -343,14 +469,20 @@ export function treeBloom(
     bead(end, dir, 0.04 * len, 0.047 * len, pollen)
     return
   }
-  const stamens = fire ? 1 : pea ? 4 : magnolia ? 30 : 13
+  // Central pale-jade pistil + golden stamen ring with pollen anthers
+  const stamens = fire ? 1 : pea ? 4 : magnolia ? 30 : lushPeach ? 16 : 13
+  if (!fire && !pea) {
+    const pistilTip = shift(hub, dir, len * 0.28)
+    tube(hub, pistilTip, 0.011 * len, 0.007 * len, new Color('#c9e49c'), 4)
+    bead(pistilTip, dir, len * 0.018, len * 0.018, new Color('#e8f2a8'), 5, 3)
+  }
   for (let i = 0; i < stamens; i++) {
-    const ray = around(phase + i * turn)
-    const tip = shift(hub, dir, len * (fire ? 0.4 : 0.24 + 0.085 * cos(i * 33))).addScaledVector(
+    const ray = around(phase + (lushPeach ? (i * 2 * PI) / stamens : i * turn))
+    const tip = shift(hub, dir, len * (fire ? 0.4 : 0.25 + 0.075 * cos(i * 33))).addScaledVector(
       ray,
-      len * (fire ? 0.035 : 0.115 + 0.048 * sin(i * 17)),
+      len * (fire ? 0.035 : 0.12 + 0.042 * sin(i * 17)),
     )
     tube(hub, tip, 0.007 * len, 0.005 * len, pollen, 4)
-    bead(tip, dir, len * 0.014, len * 0.026, pollen, 5, 3)
+    bead(tip, dir, len * 0.015, len * 0.026, pollen, 5, 3)
   }
 }

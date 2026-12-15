@@ -30,8 +30,8 @@ window.addEventListener('load', async () => {
     themes.width > 0 && themes.left >= 0 && themes.right <= innerWidth && themes.bottom <= innerHeight,
     'Theme picker outside viewport',
   )
-  el('themeGrid').querySelector('[data-choice="midnight"]').click()
-  check(document.documentElement.dataset.theme === 'midnight', 'Touch theme choice')
+  el('themeGrid').querySelector('[data-choice="s2-foxfire"]').click()
+  check(document.documentElement.dataset.theme === 's2-foxfire', 'Touch theme choice')
   const scale = el('viewScale')
   check(
     scale.offsetWidth > 0 &&
@@ -63,10 +63,16 @@ window.addEventListener('load', async () => {
   )
   el('closeCompare').click()
   el('showTrees').click()
+  check(
+    el('category').value === 's2All' && el('trees').children.length === 187,
+    'Mobile S2 curated default',
+  )
+  el('category').value = ''
+  el('category').onchange()
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 1441,
+    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 1477,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
@@ -75,7 +81,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1441 &&
+    mobileCounts.length === 1477 &&
       mobileCounts[0] > mobileCounts.at(-1) &&
       mobileCounts.every((n, i) => n > 0 && (!i || n <= mobileCounts[i - 1])),
     'Mobile sort',
@@ -116,7 +122,7 @@ window.addEventListener('load', async () => {
   chips[1].click()
   check(
     el('category').value === '' &&
-      el('category').parentElement.ariaLabel.endsWith('All categories') &&
+      el('category').parentElement.ariaLabel.includes('Full Library') &&
       el('plantKind').value === 'flower' &&
       el('trees').children.length === 92,
     'Removing the collection should keep the other filters',

@@ -230,3 +230,125 @@ export function customLeaves(tree, options, filename) {
   redraw()
   rebuild()
 }
+
+export const ATLAS_CHANNELS = Object.freeze([
+  ['albedo', 'Albedo'],
+  ['normal', 'Normal'],
+  ['orm', 'ORM'],
+])
+
+let atlasSeq = 0
+
+// Prototype toJSON keeps undo snapshots (JSON.stringify in app.js) and localStorage
+// O(1) while structuredClone / worker.postMessage cleanly clones own data/width/height.
+const atlasSlotProto = {
+  toJSON() {
+    return { id: this.id, width: this.width, height: this.height, name: this.name }
+  },
+}
+
+function decodeImageElement(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      resolve(img)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(Error('Could not decode image: ' + (file.name || 'file')))
+    }
+    img.src = url
+  })
+}
+
+/**
+ * Decode an uploaded PNG/JPG/WebP file into a Worker-safe RGBA8 custom PBR atlas slot
+ * matching src/maps.js (`{ data: Uint8Array, width, height, thumbUrl, name, id }`).
+ */
+export async function loadAtlasImageFile(file, { maxSize = 4096 } = {}) {
+  if (!file) throw Error('No image file selected')
+  let source = null
+  let closeBitmap = false
+  try {
+    if (typeof createImageBitmap === 'function') {
+      source = await createImageBitmap(file)
+      closeBitmap = true
+    } else {
+      source = await decodeImageElement(file)
+    }
+    const rawW = source.naturalWidth ?? source.width
+    const rawH = source.naturalHeight ?? source.height
+    if (!rawW || !rawH) throw Error('Image has invalid dimensions')
+    const scale = Math.min(1, maxSize / Math.max(rawW, rawH))
+    const width = Math.max(1, Math.round(rawW * scale))
+    const height = Math.max(1, Math.round(rawH * scale))
+
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    ctx.drawImage(source, 0, 0, width, height)
+    const rgba = ctx.getImageData(0, 0, width, height).data
+    // Copy into plain Uint8Array for fast structured cloning to Web Worker
+    const data = new Uint8Array(rgba.buffer.slice(0))
+
+    // Build a lightweight 96x96 thumbnail DataURL for snappy Inspector rendering
+    const thumbCanvas = document.createElement('canvas')
+    const thumbSize = 96
+    thumbCanvas.width = thumbSize
+    thumbCanvas.height = thumbSize
+    const tctx = thumbCanvas.getContext('2d')
+    tctx.drawImage(canvas, 0, 0, thumbSize, thumbSize)
+    const thumbUrl = thumbCanvas.toDataURL('image/png')
+
+    return Object.assign(Object.create(atlasSlotProto), {
+      data,
+      width,
+      height,
+      thumbUrl,
+      name: file.name || 'custom-map',
+      id: `${++atlasSeq}:${width}x${height}:${file.size || data.byteLength}:${file.lastModified || 0}`,
+    })
+  } finally {
+    if (closeBitmap && source?.close) source.close()
+  }
+}
+
+export function hasCustomAtlas(atlas) {
+  if (!atlas || typeof atlas !== 'object') return false
+  return ATLAS_CHANNELS.some(([key]) => Boolean(atlas[key]))
+}
+
+export function formatAtlasResolution(atlas) {
+  if (!hasCustomAtlas(atlas)) return 'Procedural'
+  let maxW = 0,
+    maxH = 0,
+    count = 0
+  for (const [key] of ATLAS_CHANNELS) {
+    const slot = atlas[key]
+    if (!slot) continue
+    count++
+    const w = slot.width ?? slot.naturalWidth ?? slot.image?.width ?? 0
+    const h = slot.height ?? slot.naturalHeight ?? slot.image?.height ?? 0
+    if (w * h > maxW * maxH) {
+      maxW = w
+      maxH = h
+    }
+  }
+  const dims = maxW && maxH ? `${maxW}×${maxH}` : 'Custom'
+  return `${dims} · ${count}/3`
+}
+
+export function atlasCacheSignature(atlas) {
+  if (!hasCustomAtlas(atlas)) return ''
+  return ATLAS_CHANNELS.map(([key]) => {
+    const slot = atlas[key]
+    if (!slot) return ''
+    if (typeof slot === 'string') return `${key}:${slot.length}:${slot.slice(0, 24)}:${slot.slice(-16)}`
+    return `${key}:${slot.id ?? `${slot.width || 0}x${slot.height || 0}`}`
+  })
+    .filter(Boolean)
+    .join(',')
+}

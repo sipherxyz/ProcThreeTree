@@ -139,5 +139,7 @@ function done(code) {
 }
 proc.on('exit', () => {
   done(1)
-  rmSync(folder, { force: true, recursive: true, maxRetries: 4 })
+  try {
+    rmSync(folder, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 })
+  } catch {}
 })

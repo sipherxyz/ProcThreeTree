@@ -164,11 +164,20 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
   const costs = new Float32Array(count)
   const origin = new V(0, p.height * 0.63, 0)
   const range = (p.leafSize * p.height * 0.24) ** 2
+  const cloudPad =
+    p.habit === 'cliff' ||
+    p.habit === 'gnarled' ||
+    (p.canopyWarp ?? 0) <= -0.25 ||
+    p.species.includes('Kunlun') ||
+    p.species.includes('Black Pine') ||
+    p.species.includes('Chinese Pine')
   for (const i of candidates) {
     b.fromArray(crown.pos, (i * stride + 1) * 3)
     let near = b.distanceToSquared(centres[0])
     if (centres[1]) near = Math.min(near, b.distanceToSquared(centres[1]))
-    costs[i] = near < range ? near : range + p.height ** 2 / (1 + b.distanceToSquared(origin))
+    // For tiered East-Asian cloud pads, prioritize outer horizontal shelf tips so pads read crisply.
+    const radial2 = cloudPad ? b.x * b.x + b.z * b.z : b.distanceToSquared(origin)
+    costs[i] = near < range ? near : range + p.height ** 2 / (1 + radial2)
   }
   candidates.sort((a, b) => costs[a] - costs[b])
   for (const i of candidates) {

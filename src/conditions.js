@@ -51,6 +51,63 @@ export function conditionShape(p) {
       p.density *= 0.59
       p.flare *= 1.4
       break
+    case 'gnarled':
+      p.radius *= 1.32
+      p.bend = Math.max(p.bend * 1.5, 1.15)
+      p.twist = Math.max(p.twist * 1.55, 1.25)
+      p.flare = Math.max(p.flare * 1.6, 1.35)
+      p.surfaceRoots = Math.max(p.surfaceRoots ?? 0, 1.2)
+      p.irregularity = Math.max(p.irregularity, 1.25)
+      p.spiral = Math.abs(p.spiral ?? 0) > 0.2 ? p.spiral : 0.95
+      p.gnarl = Math.max(p.gnarl ?? 0, 1.15)
+      p.burls = Math.max(p.burls ?? 0, 1.0)
+      p.claw = Math.abs(p.claw ?? 0) > 0.2 ? p.claw : 0.65
+      p.hollow = Math.max(p.hollow ?? 0, 0.48)
+      p.snags = Math.max(p.snags ?? 0, 0.28)
+      p.rootArch = Math.max(p.rootArch ?? 0, 0.85)
+      p.density *= 0.76
+      break
+    case 'cliff':
+      p.lean = Math.abs(p.lean) > 0.35 ? p.lean : 0.62
+      p.bend = Math.max(p.bend * 1.45, 1.2)
+      p.twist = Math.max(p.twist * 1.4, 1.15)
+      p.lift *= 0.52
+      p.spiral = Math.abs(p.spiral ?? 0) > 0.2 ? p.spiral : 0.85
+      p.gnarl = Math.max(p.gnarl ?? 0, 0.95)
+      p.snags = Math.max(p.snags ?? 0, 0.36)
+      p.canopyWarp = Math.min(p.canopyWarp ?? 0, -0.68)
+      p.asymmetryBias = Math.max(p.asymmetryBias ?? 0, 0.82)
+      p.surfaceRoots = Math.max(p.surfaceRoots ?? 0, 1.35)
+      p.rootArch = Math.max(p.rootArch ?? 0, 0.9)
+      break
+    case 'blighted':
+      p.bend = Math.max(p.bend * 1.5, 1.25)
+      p.twist = Math.max(p.twist * 1.65, 1.4)
+      p.irregularity = Math.max(p.irregularity, 1.35)
+      p.gnarl = Math.max(p.gnarl ?? 0, 1.4)
+      p.burls = Math.max(p.burls ?? 0, 1.15)
+      p.claw = Math.abs(p.claw ?? 0) > 0.2 ? p.claw : 1.05
+      p.hollow = Math.max(p.hollow ?? 0, 0.72)
+      p.splitTrunk = Math.max(p.splitTrunk ?? 0, 0.5)
+      p.snags = Math.max(p.snags ?? 0, 0.45)
+      p.thorns = Math.max(p.thorns ?? 0, 0.55)
+      p.tendrils = Math.max(p.tendrils ?? 0, 0.55)
+      p.rootArch = Math.max(p.rootArch ?? 0, 1.15)
+      p.density *= 0.48
+      break
+    case 'spectral':
+      p.bend = Math.max(p.bend * 1.4, 1.1)
+      p.twist = Math.max(p.twist * 1.5, 1.25)
+      p.droop = Math.max(p.droop, 1.25)
+      p.spiral = Math.abs(p.spiral ?? 0) > 0.2 ? p.spiral : -1.3
+      p.gnarl = Math.max(p.gnarl ?? 0, 0.85)
+      p.claw = Math.abs(p.claw ?? 0) > 0.2 ? p.claw : -0.95
+      p.splitTrunk = Math.max(p.splitTrunk ?? 0, 0.58)
+      p.hollow = Math.max(p.hollow ?? 0, 0.45)
+      p.tendrils = Math.max(p.tendrils ?? 0, 0.78)
+      p.rootArch = Math.max(p.rootArch ?? 0, 1.25)
+      p.density *= 0.72
+      break
   }
 }
 
@@ -88,13 +145,51 @@ export function conditionMaterial(p) {
   if (p.habit === 'moss') return { ...p, lichen: 1, weathering: 1, roughness: 0.91 }
   if (p.habit === 'snow')
     return { ...p, leaf: '#e7edf3', tips: '#f7fcff', bark: '#c9c9c2', roughness: 0.93 }
+  if (p.habit === 'gnarled')
+    return {
+      ...p,
+      weathering: Math.max(p.weathering ?? 0.4, 0.78),
+      scars: Math.max(p.scars ?? 0.4, 0.82),
+      ridges: Math.max(p.ridges ?? 1, 1.65),
+    }
+  if (p.habit === 'blighted')
+    return {
+      ...p,
+      bark: '#2c2529',
+      youngBark: '#5b4b52',
+      leaf: '#4d141c',
+      tips: '#b9222f',
+      weathering: 0.75,
+      scars: 0.95,
+      lichen: 0.12,
+      ridges: 1.85,
+      roughness: 0.94,
+    }
+  if (p.habit === 'spectral')
+    return {
+      ...p,
+      bark: '#485260',
+      youngBark: '#8ca1b6',
+      leaf: '#365468',
+      tips: '#a9dce8',
+      weathering: 0.55,
+      lichen: 0.45,
+      ridges: 1.45,
+      roughness: 0.72,
+    }
   return p
 }
 
 // Bake deposition into positions and vertex colours. Upward-facing surfaces
 // receive snow, while sheltered, low branches retain the most moss.
 export function deposit(p, g, foliage) {
-  if (p.habit !== 'snow' && (foliage || p.habit !== 'moss')) return
+  if (
+    p.habit !== 'snow' &&
+    p.habit !== 'blighted' &&
+    p.habit !== 'spectral' &&
+    (foliage || p.habit !== 'moss')
+  )
+    return
   const { position: pos, color, normal } = g.attributes
   const h = p.height
   for (let i = 0; i < pos.count; i++) {
@@ -103,6 +198,30 @@ export function deposit(p, g, foliage) {
       z = pos.getZ(i) / h
     const grain = sin(67 * x + 19 * z + sin(47 * y)) * cos(36 * z + 8 * y) + 0.38 * sin(145 * z + 39 * x)
     const ny = normal.getY(i)
+    if (p.habit === 'blighted' || p.habit === 'spectral') {
+      const spectral = p.habit === 'spectral'
+      const vein = clamp(0.45 + 0.55 * sin(26 * y + 18 * x - 14 * z + 2.4 * grain))
+      const mask = spectral
+        ? clamp((0.35 + 0.55 * y + 0.35 * grain) * vein)
+        : clamp((0.68 - 0.55 * y + 0.38 * grain) * vein)
+      if (spectral) {
+        color.setXYZ(
+          i,
+          color.getX(i) * (0.68 + 0.25 * mask) + mask * 0.24,
+          color.getY(i) * (0.86 + 0.25 * mask) + mask * 0.44,
+          color.getZ(i) * (1.08 + 0.25 * mask) + mask * 0.62,
+        )
+      } else if (!foliage) {
+        // Darkened crimson-ashen corruption creeping up bark fissures.
+        color.setXYZ(
+          i,
+          color.getX(i) * (0.55 + 0.35 * mask) + mask * 0.22,
+          color.getY(i) * (0.42 - 0.18 * mask),
+          color.getZ(i) * (0.46 - 0.15 * mask),
+        )
+      }
+      continue
+    }
     const frost = p.habit === 'snow'
     const mask = frost
       ? clamp((ny + (foliage ? 0.09 : -0.24) + 0.26 * grain) * 2.6)

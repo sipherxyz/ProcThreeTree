@@ -685,12 +685,8 @@ input[type='range'] {
   appearance: none;
   cursor: pointer;
   padding: 0;
-  background: linear-gradient(
-      to right,
-      var(--accent) var(--pct),
-      var(--edge) var(--pct)
-    )
-    center/100% 3px no-repeat;
+  background: linear-gradient(to right, var(--accent) var(--pct), var(--edge) var(--pct)) center/100% 3px
+    no-repeat;
 }
 input[type='range']::-webkit-slider-thumb {
   appearance: none;
@@ -1347,19 +1343,110 @@ nav button {
   }
 }
 
-.atlasOptions select { max-width: 57%; min-width: 0; }
-.atlasOptions p { margin: 12px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.atlasModes { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--well); margin-bottom: 14px; }
-.atlasModes button { flex: 1; justify-content: center; padding: 7px 3px; font-size: 11.5px; font-weight: 550; color: var(--muted); }
-.atlasModes button[aria-pressed="true"] { background: var(--base); color: var(--accent); box-shadow: 0 1px 3px #16251b1a; border-radius: 6px; }
-.atlasReset { width: 100%; justify-content: center; margin-top: 12px; font-size: 12px; color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 7px; }
+.atlasOptions select {
+  max-width: 57%;
+  min-width: 0;
+}
+.atlasOptions p {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.atlasModes {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--well);
+  margin-bottom: 14px;
+}
+.atlasModes button {
+  flex: 1;
+  justify-content: center;
+  padding: 7px 3px;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.atlasModes button[aria-pressed='true'] {
+  background: var(--base);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #16251b1a;
+  border-radius: 6px;
+}
+.atlasReset {
+  width: 100%;
+  justify-content: center;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px;
+}
 
-.atlasReader { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; align-items: center; gap: 10px; }
-.atlasReader button { color: var(--accent); font-size: 12px; }
-.atlasReader output { color: var(--muted); font-size: 12px; grid-column: 1/-1; }
-#mapView .atlasImage { width: min(660px, 78vw, 54dvh); height: auto; }
+.atlasReader {
+  display: grid;
+  grid-template-columns: auto minmax(40px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.atlasReader button {
+  color: var(--accent);
+  font-size: 12px;
+}
+.atlasReader output {
+  color: var(--muted);
+  font-size: 12px;
+  grid-column: 1/-1;
+}
+#mapView .atlasImage {
+  width: min(660px, 78vw, 54dvh);
+  height: auto;
+}
 @media (max-width: 480px) {
-  .atlasReader { grid-template-columns: 1fr auto; }
-  .atlasReader input { grid-row: 2; grid-column: 1/-1; }
-  .atlasReader output { font-size: 11px; }
+  .atlasReader {
+    grid-template-columns: 1fr auto;
+  }
+  .atlasReader input {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .atlasReader output {
+    font-size: 11px;
+  }
+}
+
+.extremePresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.extremePresets button {
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 550;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  color: var(--ink);
+  cursor: pointer;
+}
+.extremePresets button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.extremePresets button.mutateBtn {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.extremePresets button.mutateBtn svg {
+  width: 12px;
+  height: 12px;
 }

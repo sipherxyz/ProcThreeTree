@@ -13,6 +13,8 @@ import { modelDates } from './model-dates.js'
 import { rockRecords, rockVariants } from './rocks/catalog.js'
 import { plantRows, plantVariants, plantKind as nonTreeKind, isCard } from './plants/catalog.js'
 import { rules, random } from './rules.js'
+import { s2TreeRecords } from './s2-presets.js'
+import { s2ShrubRecords, s2TallTreeRecords, s2FloraCreatedAt } from './s2-flora.js'
 
 // Scene-building tags describe representative locations and looks, not range maps.
 // Species names are stable recipe keys. The editor keeps the same thumbnail IDs.
@@ -820,11 +822,14 @@ const rockCatalogStart = 210
 export const rockCatalog = Object.freeze(rockRecords(rockCatalogStart, modelDates, 563))
 const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))
+const s2CreatedAt = '2026-12-14T10:00:00.000Z'
 function natureRecord(m) {
   const { id, name, latin: botanicalName, type, kind, height } = m
   const regions = words(countryRegions(botanicalName, withColombia(botanicalName, m.region))),
     habitats = words(m.habitat),
-    traits = words(m.traits)
+    traits = freeze([
+      ...new Set([...m.traits.split(' ').filter(Boolean), ...(m.biome ? ['s2-mythic', m.biome] : [])]),
+    ])
   const isTree = kind === 'tree'
   const p = rules({ species: name })
   const tags = freeze([
@@ -851,8 +856,8 @@ function natureRecord(m) {
     tags,
     shape: isTree ? p.shape : m.form,
     barkType: isTree ? p.barkType : null,
-    createdAt: modelDates[name]?.[0],
-    updatedAt: modelDates[name]?.[1],
+    createdAt: modelDates[name]?.[0] ?? m.createdAt ?? s2CreatedAt,
+    updatedAt: modelDates[name]?.[1] ?? m.createdAt ?? s2CreatedAt,
     variants: isTree ? plantVariants.tree : natureVariants[kind],
   })
 }
@@ -882,6 +887,89 @@ function plantId(index) {
   return offset < firstColombia ? 935 + offset : 987 + offset - firstColombia
 }
 
+const s2MythicCatalog = s2TreeRecords.map((t) => {
+  const { height, shape, barkType } = rules({ species: t.name })
+  const regions = words(t.regions),
+    habitats = words(t.habitats),
+    traits = freeze([...new Set([...t.traits.split(' ').filter(Boolean), 's2-mythic', t.biome])])
+  const variants = freeze([...plantVariants.tree])
+  const tags = freeze([
+    ...new Set([
+      t.type.toLowerCase(),
+      'tree',
+      ...regions,
+      ...habitats,
+      ...traits,
+      shape + '-leaf',
+      barkType + '-bark',
+    ]),
+  ])
+  return freeze({
+    id: t.id,
+    name: t.name,
+    createdAt: s2CreatedAt,
+    updatedAt: s2CreatedAt,
+    botanicalName: t.botanicalName,
+    kind: 'tree',
+    isTree: true,
+    variants,
+    type: t.type,
+    regions,
+    habitats,
+    traits,
+    height,
+    shape,
+    barkType,
+    tags,
+  })
+})
+const s2FloraCatalog = [...s2ShrubRecords, ...s2TallTreeRecords].map((t) => {
+  const isTree = t.kind === 'tree'
+  const height = t.recipe?.height ?? rules({ species: t.name }).height
+  const shape = t.recipe?.shape ?? rules({ species: t.name }).shape
+  const barkType = t.recipe?.barkType ?? rules({ species: t.name }).barkType
+  const regions = words(t.regions),
+    habitats = words(t.habitats),
+    traits = freeze([
+      ...new Set([
+        ...t.traits.split(' ').filter(Boolean),
+        's2-mythic',
+        t.biome,
+        ...(isTree ? ['s2-tall-tree'] : ['s2-shrub']),
+      ]),
+    ])
+  const variants = freeze([...plantVariants[t.kind]])
+  const tags = freeze([
+    ...new Set([
+      t.type.toLowerCase(),
+      t.kind,
+      ...(!isTree ? ['bush'] : []),
+      ...regions,
+      ...habitats,
+      ...traits,
+      shape + '-leaf',
+      barkType + '-bark',
+    ]),
+  ])
+  return freeze({
+    id: t.id,
+    name: t.name,
+    createdAt: s2FloraCreatedAt,
+    updatedAt: s2FloraCreatedAt,
+    botanicalName: t.botanicalName,
+    kind: t.kind,
+    isTree,
+    variants,
+    type: t.type,
+    regions,
+    habitats,
+    traits,
+    height,
+    shape,
+    barkType,
+    tags,
+  })
+})
 const added = [...natureRows.map(natureRecord), ...specimens]
 export const sceneryCatalog = freeze(added.filter((s) => isScenery(s.kind)))
 export const speciesCatalog = freeze(
@@ -932,6 +1020,7 @@ export const speciesCatalog = freeze(
       })
     })
     .concat(added.filter((s) => !isScenery(s.kind)))
+    .concat(s2MythicCatalog, s2FloraCatalog)
     .sort((a, b) => a.id - b.id),
 )
 // Keep the existing region tags for cultivated plants and habitat palettes.

@@ -100,25 +100,51 @@ function template(p, batch) {
   const tipHeight = fire ? 0.78 : trumpet ? 0.8 : pea ? 0.73 : magnolia ? 0.88 : 0.51
   const center = point(0, 0, throat)
   brush.tube(base, center, 0.018, fire ? 0.058 : 0.043, fire || trumpet ? colour : green, 3)
-  const centreColour = colour.clone().lerp(new Color('#ffca56'), 0.25)
+  // Compact cupped 5-sepal calyx under the blossom throat so undersides read solidly
+  if (!fire && !trumpet && !pea) {
+    const calyxBase = point(0, 0, throat - 0.03)
+    const sepalCol = green.clone().multiplyScalar(0.84)
+    for (let s = 0; s < 5; s++) {
+      const sa = ((s + 0.5) * 2 * PI) / 5
+      const k = batch.count
+      batch.vertex(calyxBase, dir, 0.625, 0.52, sepalCol)
+      batch.vertex(point(0.11, sa - 0.28, throat - 0.01), dir, 0.56, 0.59, sepalCol)
+      batch.vertex(point(0.18, sa, throat + 0.035), dir, 0.625, 0.67, sepalCol)
+      batch.vertex(point(0.11, sa + 0.28, throat - 0.01), dir, 0.69, 0.59, sepalCol)
+      batch.quad(k, k + 1, k + 2, k + 3)
+    }
+  }
+  const centreColour = colour.clone().lerp(new Color('#ffca56'), 0.28)
   for (let i = 0; i < petals; i++) {
     const a = (i * 2 * PI) / petals
     const reach = size * (pea && i ? 0.68 : 1) * (0.962 + 0.038 * cos(i * 26))
     const c = colour.clone().multiplyScalar(0.92 + 0.1 * sin(31 * i))
     if (i === 0 && p.species === 'Royal Poinciana') c.lerp(new Color('#fff2c4'), 0.72)
+    const tipCol = c.clone().lerp(new Color('#fff6fa'), 0.12)
     const k = batch.count
-    // A twisted kite with a raised edge gives each petal a distinct
-    // silhouette from both the side and the open end.
+    // Cupped 5-vertex sculpted petal (midrib valley + raised curved margins)
+    // catches light cleanly from both oblique and backlit angles.
     const edge = (PI / petals) * 1.06
-    const z = tipHeight - 0.07
+    const z = tipHeight - 0.05
+    const midZ = throat + (tipHeight - throat) * 0.44
     batch.vertex(center, dir, 0.875, 0.52, centreColour)
-    batch.vertex(point(reach * 0.69, a - edge, z), dir, 0.77, 0.65, c)
-    batch.vertex(point(reach, a, tipHeight + 0.06 * sin(a * 3)), dir, 0.875, 0.73, c)
-    batch.vertex(point(reach * 0.69, a + edge, z + 0.046), dir, 0.98, 0.65, c)
-    batch.quad(k, k + 1, k + 2, k + 3)
+    batch.vertex(point(reach * 0.58, a - edge, z), dir, 0.77, 0.64, c)
+    batch.vertex(point(reach * 0.54, a, midZ), dir, 0.875, 0.63, centreColour.clone().lerp(c, 0.55))
+    batch.vertex(point(reach, a, tipHeight + 0.055 * sin(a * 3)), dir, 0.875, 0.73, tipCol)
+    batch.vertex(point(reach * 0.58, a + edge, z + 0.038), dir, 0.98, 0.64, c)
+    batch.quad(k, k + 1, k + 3, k + 2)
+    batch.quad(k, k + 2, k + 3, k + 4)
   }
-  if (!pea)
-    brush.tube(center, point(0, 0, fire ? 1 : throat + 0.19), 0.052, 0.024, new Color('#ffbb42'), 3)
+  if (!pea) {
+    const stamenCol = new Color('#ffcb4d')
+    brush.tube(center, point(0, 0, fire ? 1 : throat + 0.19), 0.05, 0.022, stamenCol, 4)
+    if (!fire) {
+      for (let s = 0; s < 3; s++) {
+        const sa = (s * 2 * PI) / 3
+        brush.tube(center, point(0.11, sa, throat + 0.21), 0.015, 0.012, stamenCol, 3)
+      }
+    }
+  }
 }
 
 // Expand the repeated prototype straight into the existing indexed canopy.

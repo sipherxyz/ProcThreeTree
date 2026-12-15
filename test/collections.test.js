@@ -24,7 +24,7 @@ test('every model has a collection and the original 568 IDs retain their names',
   const all = new Set(Object.values(collections).flatMap((group) => Object.keys(group)))
   assert.deepEqual(all, new Set(assetCatalog.map((s) => s.name)))
   assert.equal(Object.keys(newCollections).length, 9)
-  assert.equal(sceneryCatalog.length, 54)
+  assert.equal(sceneryCatalog.length, 60)
   const names = added.map((s) => s.name)
   assert.deepEqual(Object.keys(collections.expansion), names)
   assert.deepEqual(
@@ -40,8 +40,10 @@ test('every model has a collection and the original 568 IDs retain their names',
   }
   const thumbnails = new Set()
   for (const { id } of assetCatalog) {
-    const image = readFileSync(new URL('../editor/images/' + id + '.webp', import.meta.url))
-    assert.equal(image.toString('ascii', 8, 12), 'WEBP')
+    const ext = id >= 2000 ? '.svg' : '.webp'
+    const image = readFileSync(new URL('../editor/images/' + id + ext, import.meta.url))
+    if (ext === '.webp') assert.equal(image.toString('ascii', 8, 12), 'WEBP')
+    else assert.ok(image.toString('utf8').includes('<svg'))
     thumbnails.add(hash(image))
   }
   assert.equal(thumbnails.size, assetCatalog.length)

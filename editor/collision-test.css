@@ -1,0 +1,321 @@
+/* S2 Collision & Physical Contact Test Lab — floating stage mini-HUD */
+
+#collisionHud {
+  position: absolute;
+  left: 14px;
+  bottom: 16px;
+  z-index: 7;
+  width: 252px;
+  padding: 10px 11px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: color-mix(in srgb, var(--base) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s2, 3px);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--ink);
+  font-size: 12px;
+  user-select: none;
+  pointer-events: auto;
+}
+
+#collisionHud[hidden] {
+  display: none;
+}
+
+#collisionHud::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent) 68%, transparent) 30%,
+    color-mix(in srgb, var(--jade) 55%, transparent) 72%,
+    transparent 100%
+  );
+}
+
+.cl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+}
+
+.cl-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cl-title strong {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.cl-title .cl-diamond {
+  color: var(--accent);
+  font-size: 8px;
+  line-height: 1;
+}
+
+.cl-close {
+  width: 22px;
+  height: 22px;
+  min-height: 22px !important;
+  padding: 0 !important;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+
+.cl-close:hover {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--well);
+}
+
+/* Live telemetry strip */
+.cl-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--well) 74%, var(--base));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s2, 3px);
+}
+
+.cl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  transition:
+    background 0.12s,
+    color 0.12s,
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+
+.cl-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.cl-badge[data-state='clear'] {
+  color: var(--jade, #52b8a5);
+  background: color-mix(in srgb, var(--jade, #52b8a5) 14%, transparent);
+  border-color: color-mix(in srgb, var(--jade, #52b8a5) 45%, transparent);
+}
+
+.cl-badge[data-state='brush'] {
+  color: #f0be52;
+  background: color-mix(in srgb, #f0be52 16%, transparent);
+  border-color: color-mix(in srgb, #f0be52 52%, transparent);
+}
+
+.cl-badge[data-state='hit'] {
+  color: #ff6d5e;
+  background: color-mix(in srgb, var(--seal, #c9382e) 26%, transparent);
+  border-color: color-mix(in srgb, var(--seal, #c9382e) 82%, #ff7a59);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--seal, #c9382e) 42%, transparent);
+}
+
+.cl-metrics {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-metrics .cl-depth {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.cl-metrics .cl-caps {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+/* Action buttons */
+.cl-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+#collisionHud .cl-btn {
+  min-height: 29px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--line);
+  background: var(--well);
+  color: var(--label);
+  gap: 5px;
+}
+
+#collisionHud .cl-btn:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+#collisionHud .cl-btn[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--jade, #52b8a5) 18%, var(--base));
+  border-color: var(--jade, #52b8a5);
+  color: var(--jade, #52b8a5);
+}
+
+#collisionHud .cl-btn.cl-slash {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--seal, #c9382e) 88%, #ff7a59),
+    color-mix(in srgb, var(--seal, #c9382e) 94%, #5c100d)
+  );
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--seal, #c9382e));
+  color: #fbf4e8;
+}
+
+#collisionHud .cl-btn.cl-slash:hover {
+  border-color: var(--accent);
+  color: #fffaf0;
+  filter: brightness(1.08);
+}
+
+#collisionHud .cl-btn.cl-slash:active {
+  transform: translateY(1px);
+}
+
+/* Mode segmented toggle */
+.cl-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 2px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s2, 3px);
+}
+
+#collisionHud .cl-mode button {
+  min-height: 25px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+
+#collisionHud .cl-mode button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--base));
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  color: var(--accent);
+}
+
+/* Sliders */
+.cl-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cl-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cl-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--label);
+}
+
+.cl-slider-head output {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+#collisionHud input[type='range'] {
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+/* Footer hint */
+.cl-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+
+.cl-hint kbd {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  padding: 0 3px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--well);
+  color: var(--label);
+}
+
+@container (max-width: 720px) {
+  #collisionHud {
+    left: 10px;
+    bottom: 68px;
+    width: 228px;
+  }
+}

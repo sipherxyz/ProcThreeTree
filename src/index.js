@@ -2,8 +2,9 @@ export { foliageProfile, foliageProfiles } from './foliage.js'
 export { simulateGrowth } from './growth.js'
 export { growthDefaults, growthLimits, growthSettings } from './growth-settings.js'
 export { grow } from './grow.js'
+export { sculptFoliageCards } from './branchlet.js'
 export { getLeafTransforms, createLeafInstances } from './leaf-transforms.js'
-export { generateMaps } from './maps.js'
+export { generateMaps, generateEmissiveMap } from './maps.js'
 export { rules, presets, limits, options, plantLimits } from './rules.js'
 export * from './tree.js'
 export * from './catalog.js'
@@ -24,7 +25,7 @@ export {
   epiphyteOptions,
   epiphyteSettings,
 } from './epiphyte-settings.js'
-export { createTreeColliders } from './colliders.js'
+export { createTreeColliders, testCapsuleCollision } from './colliders.js'
 
 export { rockPresets, rockLimits, rockVariants, isRock } from './rocks/catalog.js'
 export { createTreeRig } from './rig.js'
@@ -40,3 +41,26 @@ export {
 } from './ground.js'
 export { createGrassTile } from './grass.js'
 export { studyReference, compareStudy } from './studies/index.js'
+export { extremeDefaults, extremeLimits, extremeKeys, extremeArchetypes } from './extreme.js'
+export {
+  emissionDefaults,
+  emissionLimits,
+  emissionOptions,
+  emissionKeys,
+  emissionPresets,
+  isEmissionActive,
+  isEmissionAnimated,
+  hasOrganFeature,
+  resolveEmissiveTarget,
+  isPartEmissive,
+  computeVertexEmissiveMask,
+} from './emission.js'
+export { s2TreeRecords, s2Presets, s2DefaultSpecies } from './s2-presets.js'
+export {
+  s2FloraTrees,
+  s2FloraShrubs,
+  s2FloraShrubDefs,
+  s2FloraNature,
+  s2FloraRecords,
+} from './s2-flora.js'
+export { s2Groups, s2AllowedNames } from './s2-catalog.js'

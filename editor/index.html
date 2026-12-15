@@ -3,22 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TreeGen Studio · Procedural nature for Three.js</title>
+    <title>S2 TreeGen Studio · Phong Thần Bảng Procedural Flora</title>
     <meta
       name="description"
-      content="Design procedural trees, plants and scenery in WebGL2. Bake depth impostors and export GLB models, PBR textures and editable Roblox models."
+      content="S2 (Huli: Nine Tails of Vengeance) procedural tree generator for Chinese dark fantasy, Fengshen Bang mythic trees, and Unreal Engine Nanite exports."
     />
     <link rel="icon" href="../docs/treegen.svg?inline" />
   </head>
   <body>
     <header>
-      <a id="home" class="brand" href="./" aria-label="TreeGen Studio home" title="TreeGen Studio home">
-        <svg viewBox="0 0 36 38" fill="none" aria-hidden="true">
-          <path fill="#0b644e" d="M17 1 2 25l15-7Z" />
-          <path fill="#349776" d="M19 1v17l15 7Z" />
-          <path fill="#0a503f" d="m17 20-16 8 16 6Z" />
-          <path fill="#1d8063" d="m19 20 16 8-16 6Z" /></svg
-        >TreeGen<span>Studio</span>
+      <a id="home" class="brand" href="./" aria-label="Huli S2 TreeGen Studio home" title="Huli S2 TreeGen Studio">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect class="seal-bg" x="2" y="2" width="32" height="32" rx="3" />
+          <rect class="seal-frame" x="4.5" y="4.5" width="27" height="27" rx="1.5" stroke-width="1.2" />
+          <path class="seal-glyph" d="M18 8c-3.8 3.2-6.5 6.8-6.5 11.1 0 3.3 2.1 5.9 5.3 6.6v2.3h2.4v-2.3c3.2-.7 5.3-3.3 5.3-6.6 0-4.3-2.7-7.9-6.5-11.1Zm0 3.7c2 2.2 3.7 4.7 3.7 7.4 0 2-1.1 3.5-2.7 4.1v-6.7l2-1.8-1-1.1-1 1v-2.9h-2v4.6l-1.5-1.4-1 1.1 2.5 2.3v4.7c-1.6-.6-2.7-2.1-2.7-4.1 0-2.7 1.7-5.2 3.7-7.4Z" />
+        </svg>HULI<span>封神 · TreeGen</span>
       </a>
       <div class="history">
         <button id="undo" title="Undo (Ctrl Z)">@Undo2</button
@@ -195,7 +194,11 @@
           <div id="groups">
             <label class="picker">
               <select id="category" aria-label="Filter by category or collection">
-                <option value="">All categories</option>
+                <option value="s2All" selected>S2 · All Curated Preferred</option>
+                <option value="">Full Library · All World Assets</option>
+                <optgroup id="s2ShowcaseOptions" label="S2 · Phong Thần Showcase (Bespoke)"></optgroup>
+                <optgroup id="s2BiomeOptions" label="S2 · Emotion Biomes (Thất Tình &amp; Kính Giới)"></optgroup>
+                <optgroup id="s2PreferredOptions" label="S2 Preferred · East Asian &amp; Fantasy Flora"></optgroup>
                 <optgroup label="Field references">
                   <option value="studyTaxa">Exact taxon</option>
                   <option value="studyContext">Other references</option>
@@ -388,7 +391,9 @@
           <button id="grid" class="lit" title="Ground grid">@Grid3x3</button>
           <button id="wire" title="Wireframe">@Combine</button>
           <button id="light" title="Lighting">@Sun</button>
-          <button id="wind" title="Wind preview">@Wind</button><i></i>
+          <button id="bloom" class="lit" title="HDR Bloom post-process" aria-label="HDR Bloom post-process" aria-pressed="true">@Sparkles</button>
+          <button id="wind" title="Wind preview">@Wind</button>
+          <button id="collision" title="Collision &amp; Contact Test Lab" aria-label="Collision &amp; Contact Test Lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></button><i></i>
           <button id="spin" title="Turntable">@Rotate3d</button>
           <button id="full" title="Toggle sidebars (H)">@Maximize</button>
         </div>
@@ -422,9 +427,12 @@
             <h3>Species mix</h3>
             <p>Filter the library by tag or start with a habitat.</p>
             <div class="tagList">
-              <button data-biome="boreal">Boreal</button>
-              <button data-biome="temperate">Temperate</button>
-              <button data-biome="tropical">Tropical</button>
+              <button data-biome="s2-mythic">S2 Mythic</button>
+              <button data-biome="despair">Despair</button>
+              <button data-biome="fear">Fear</button>
+              <button data-biome="hatred">Hatred</button>
+              <button data-biome="mirror-world">Mirror</button>
+              <button data-biome="china">China</button>
               <button data-biome="">All</button>
             </div>
             <div id="mix"></div>
@@ -432,8 +440,8 @@
         </div>
         <div id="identity">
           <div>
-            <h1 id="name">English Oak</h1>
-            <div id="latin">Quercus robur</div>
+            <h1 id="name">Nine-Tails Blood Wutong</h1>
+            <div id="latin">血梧桐 · Cửu Vĩ Huyết Đồng</div>
           </div>
           <button id="star" title="Favourite this asset">@Star</button>
         </div>
@@ -480,8 +488,9 @@
         <textarea id="treeDescription" aria-label="Tree description" aria-describedby="treePromptHelp" rows="3" maxlength="300" placeholder="A 12 m oak with silver birch bark and Japanese maple leaves" autofocus required></textarea>
         <div id="treeExamples">
           <button type="button" data-example="A 12 m English Oak with Silver Birch bark and Japanese Maple leaves, seed 42">Maple hybrid</button>
-          <button type="button" data-example="An ancient oak with twisted branches, a wide crown and exposed roots">Ancient oak</button>
-          <button type="button" data-example="A tall Scots Pine with snow on the branches, a narrow crown and cones">Snowy pine</button>
+          <button type="button" data-example="A 14 m Japanese Black Pine with gnarled branches and exposed roots, seed 42">Cliff pine</button>
+          <button type="button" data-example="An ancient Ginkgo with twisted branches, a wide crown and exposed roots">Ancient ginkgo</button>
+          <button type="button" data-example="A tall Weeping Willow with dark bark and drooping Japanese Maple leaves">Blood willow</button>
         </div>
         <div id="treeInterpretation" role="status" aria-atomic="true"></div>
         <div class="promptActions">

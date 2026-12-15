@@ -12,6 +12,7 @@ import {
   madagascarCollections,
   ecuadorCollections,
 } from '../src/catalog.js'
+import { s2Groups } from '../src/s2-catalog.js'
 
 // Keep existing gallery URLs usable after the new releases.
 const collection = (first, last) =>
@@ -27,7 +28,10 @@ export const forestCollection = collection(36, 56)
 export const canopyCollection = collection(56, 66)
 export const biomeCollection = collection(66, 86)
 export const centuryCollection = collection(86, 100)
-const byName = (names) => Object.fromEntries(names.map((name) => [name, catalog[name]]))
+const byName = (names) =>
+  Object.fromEntries(
+    names.filter((name) => Object.hasOwn(catalog, name)).map((name) => [name, catalog[name]]),
+  )
 export const natureCollections = {
   ...natureGroups,
   outback: {
@@ -78,7 +82,25 @@ for (const p of countryPlants) {
   })
   group.names.push(p.name)
 }
+
+export const s2ShowcaseKeys = ['s2Mythic', 's2TallTrees', 's2Shrubs', 's2FungiMold']
+export const s2BiomeKeys = ['s2Despair', 's2Fear', 's2Hatred', 's2Rage', 's2Love', 's2Joy', 's2Mirror']
+export const s2PreferredKeys = [
+  'asianPines',
+  'asianMaples',
+  'asianFlowering',
+  'asianAncient',
+  'asianBamboo',
+  'asianUnderstory',
+  'darkScenery',
+  'mythicRocks',
+]
+export const s2FloraKeys = ['s2TallTrees', 's2Shrubs', 's2FungiMold']
+export const s2AsianTreeKeys = ['asianPines', 'asianMaples', 'asianFlowering', 'asianAncient']
+export const s2UnderstoryKeys = ['asianBamboo', 'asianUnderstory', 'darkScenery', 'mythicRocks']
+
 export const collections = {
+  ...Object.fromEntries(Object.entries(s2Groups).map(([key, { names }]) => [key, byName(names)])),
   ...Object.fromEntries(
     Object.entries({ ...brazilBiomes, ...madagascarCollections, ...ecuadorCollections }).map(
       ([key, { plants }]) => [key, byName(plants.map((p) => p.name))],

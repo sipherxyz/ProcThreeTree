@@ -1,5 +1,12 @@
 const { sin, cos, abs, PI, pow, exp, round, atan2, hypot, max, min } = Math
 const clamp = (t) => max(0, min(1, t))
+// Fast smooth peak matching exp(-z) closely for z >= 0 without transcendental overhead.
+const fastExpNeg = (z) => {
+  if (z <= 0) return 1
+  if (z >= 10) return 0
+  const d = 1 + z * (1 + z * (0.5 + z * 0.17))
+  return 1 / d
+}
 export function edgeOffset(style, phase, depth) {
   const x = phase - Math.floor(phase)
   switch (style) {
@@ -205,32 +212,107 @@ export function outlineWidth(form, f, x, side, variant, profile, p, outline) {
 
 export function veinPattern(p, signed, f, outline, ribs, noise) {
   const x = abs(signed)
-  const mid = exp((-x * 64) / p.veinWidth)
-  let q = f - 0.27 * x - 0.11 * x * x + 0.009 * noise
+  const taper = 1.24 - 0.78 * f
+  const mid = exp((-x * 62) / max(0.25, p.veinWidth * taper))
+  const edgeRatio = outline > 0.05 ? clamp(x / outline) : 1
+  const warp = (noise - 0.5) * 0.022
+  let q = f - 0.27 * x - 0.14 * x * x - 0.06 * edgeRatio * edgeRatio * edgeRatio + warp
   switch (p.venation) {
     case 'parallel':
-      q = x * (0.67 + 0.26 * f)
+      q = x * (0.67 + 0.26 * f) + warp * 0.5
       break
     case 'palmate':
-      q = atan2(signed, (f - 0.095) * 1.53) / PI
+      q = atan2(signed, (f - 0.095) * 1.53) / PI + warp * 0.4
       break
     case 'arcuate':
-      q = f - 0.64 * x * x - 0.14 * x
+      q = f - 0.68 * x * x - 0.14 * x + warp
       break
     case 'forked': {
       const radius = hypot(x, f)
       const angle = atan2(x, f) * ribs
-      return (
-        0.8 * exp((-abs(sin(angle * (radius > 0.66 ? 4 : radius > 0.31 ? 2 : 1))) * 9) / p.veinWidth)
+      const fork1 = exp(
+        (-abs(sin(angle * (radius > 0.66 ? 4 : radius > 0.31 ? 2 : 1))) * 10) / p.veinWidth,
       )
+      const fork2 = exp((-abs(sin(angle * 8 + noise * 1.4)) * 7) / p.veinWidth)
+      return clamp(0.84 * fork1 + 0.18 * fork2)
     }
   }
-  const rib = exp((-abs(q * ribs - round(q * ribs)) * 23) / p.veinWidth)
+  const secDist = abs(q * ribs - round(q * ribs))
+  const secTaper = (1 - 0.58 * edgeRatio) * (1.06 - 0.35 * f)
+  const rib = exp((-secDist * 25) / max(0.3, p.veinWidth * secTaper)) * (1 - 0.48 * edgeRatio)
   const border = p.venation === 'marginal' ? exp((-abs(x - outline * 0.89) * 57) / p.veinWidth) : 0
-  return (
-    mid +
-    0.72 * rib * (1 - 0.6 * x) +
-    0.81 * border +
-    0.137 * exp(-abs(sin(133 * q + 35 * x + noise)) * 8)
+  // Fine reticulate tertiary veinlets bridging between secondary ribs.
+  const netA = abs(sin(q * ribs * PI * 3.0 + x * 34 + noise * 1.9))
+  const netB = abs(sin(q * ribs * PI * 2.0 - x * 46 + f * 18 - noise * 1.5))
+  const tertiary = (0.14 * exp(-netA * 10) + 0.11 * exp(-netB * 9)) * (1 - 0.3 * edgeRatio)
+  return mid + 0.74 * rib + 0.81 * border + tertiary
+}
+
+// Compute hierarchical leaf venation, mesophyll pillowing, cuticle variation,
+// and delicate dark-fantasy margin wear without allocating per-texel objects.
+export function leafSurfaceDetail(
+  signed,
+  f,
+  x,
+  outline,
+  ribs,
+  lateral,
+  mottled,
+  mottling,
+  speck,
+  variant,
+  widthScale = 1,
+  out = {},
+) {
+  const safeOut = max(0.06, outline)
+  const edgeRatio = clamp(x / safeOut)
+  const w = max(0.35, widthScale)
+  // Tapered primary midrib (thicker at petiole, fine at apex) + flanking trough.
+  const midTaper = 1.32 - 0.84 * f
+  const midArg = (x * 60) / (w * midTaper)
+  const midrib = fastExpNeg(midArg) * (1 - 0.2 * f)
+  const midTrough = fastExpNeg(abs(x - 0.025 * midTaper * w) * 92) * (1 - 0.52 * f)
+  // Arcuate branching secondary veins curving gracefully toward the leaf margin
+  // with subtle anastomosing marginal loops near edgeRatio ~ 0.86.
+  const curveLat = lateral - 0.082 * edgeRatio * edgeRatio * (1 - 0.32 * f) + 0.011 * (mottling - 0.5)
+  const secPhase = curveLat * ribs
+  const secDist = abs(secPhase - round(secPhase))
+  const secTaper = (1 - 0.48 * edgeRatio) * (1.06 - 0.26 * f)
+  const secondary = fastExpNeg((secDist * 25) / max(0.3, w * secTaper)) * (1 - 0.48 * edgeRatio)
+  const secLoop =
+    fastExpNeg(abs(edgeRatio - 0.86) * 28) * (0.45 + 0.55 * fastExpNeg(secDist * 6)) * (1 - 0.4 * f)
+  const secTrough = fastExpNeg(abs(secDist - 0.088) * 35) * (1 - 0.58 * edgeRatio) * (1 - midrib)
+  // Fine reticulate tertiary vein network (dual cross-veinlets forming botanical areoles).
+  const warp = 1.65 * (mottling - 0.5) + 0.85 * (speck - 0.5)
+  const netA = abs(sin(secPhase * PI * 3.0 - 29 * x + warp + variant * 0.7))
+  const netB = abs(sin(secPhase * PI * 2.0 + 41 * x - 14 * f - warp * 0.85))
+  const tertA = fastExpNeg(netA * 10.5)
+  const tertB = fastExpNeg(netB * 9.5)
+  const tertiary =
+    (0.58 * tertA + 0.42 * tertB + 0.28 * secLoop) * (1 - 0.34 * edgeRatio) * (1 - 0.65 * midrib)
+  // Convex mesophyll areole pillowing between veins gives realistic micro-relief.
+  const p0 = clamp(secDist * 2)
+  const pillow = 4 * p0 * (1 - p0) * (0.55 + 0.45 * netA * netB) * (1 - 0.48 * edgeRatio)
+  // Delicate serrated / withered margin & apex wear driven organically by noise.
+  const rimBand = clamp((edgeRatio - 0.76) / 0.24)
+  const apexBand = clamp((f - 0.78) / 0.22)
+  const wearNoise = clamp((0.55 * mottled + 0.3 * mottling + 0.15 * speck - 0.36) * 2.45)
+  const edgeWear = clamp(
+    (rimBand * rimBand * 0.85 + apexBand * apexBand * 0.68) * (0.35 + 0.65 * wearNoise),
   )
+  // Cuticle micro-sheen variation (waxy satin patches across blade).
+  const cuticle = 0.55 * (mottled - 0.5) + 0.3 * (mottling - 0.5) + 0.15 * (speck - 0.5)
+  // Physical translucency mask (1.0 = thin mesophyll lamina, 0.15-0.35 = thick midrib/secondary veins).
+  const veinBlock = clamp(0.84 * midrib + 0.54 * secondary + 0.18 * tertiary + 0.22 * secLoop)
+  const translucency = clamp(0.92 + 0.08 * pillow + 0.06 * f - 0.78 * veinBlock)
+  out.midrib = midrib
+  out.secondary = secondary
+  out.tertiary = tertiary
+  out.trough = clamp(0.68 * midTrough + 0.56 * secTrough + 0.28 * tertiary)
+  out.pillow = pillow
+  out.edgeWear = edgeWear
+  out.cuticle = cuticle
+  out.edgeRatio = edgeRatio
+  out.translucency = translucency
+  return out
 }

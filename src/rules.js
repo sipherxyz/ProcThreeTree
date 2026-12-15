@@ -29,6 +29,10 @@ import {
   cardLayouts,
 } from './plants/catalog.js'
 import { resolveSpecies } from './plants/kutch.js'
+import { extremeDefaults, extremeLimits } from './extreme.js'
+import { emissionDefaults, emissionLimits, emissionOptions } from './emission.js'
+import { s2Presets, s2DefaultSpecies } from './s2-presets.js'
+import { s2FloraTrees, s2FloraShrubs, s2FloraNature } from './s2-flora.js'
 // Lengths other than height and radius are relative to a 10 m specimen.
 const base = {
   seed: 334,
@@ -66,11 +70,22 @@ const base = {
   variation: 0.6,
   resolution: 512,
   barkResolution: 0,
+  windAngle: 0,
+  ...extremeDefaults,
+  ...emissionDefaults,
 }
 // Nature meshes in regional additions retain their place in release order.
 const { Thor, Frailejón, 'Páramo Bamboo': paramoBamboo, ...originalNaturePresets } = naturePresets
 // These entries are interleaved with the trees in append-only country order.
 for (const { name } of countryNature) delete originalNaturePresets[name]
+// S2 fungi/mold presets are appended after all upstream presets so 0..1361 order stays intact.
+const s2FloraNaturePresets = {}
+for (const { name } of s2FloraNature) {
+  if (Object.hasOwn(originalNaturePresets, name)) {
+    s2FloraNaturePresets[name] = originalNaturePresets[name]
+    delete originalNaturePresets[name]
+  }
+}
 export const presets = {
   'English Oak': {
     bark: '#796955',
@@ -2244,6 +2259,10 @@ export const presets = {
   Frailejón,
   'Páramo Bamboo': paramoBamboo,
   ...countryPresets,
+  ...s2Presets,
+  ...s2FloraShrubs,
+  ...s2FloraTrees,
+  ...s2FloraNaturePresets,
 }
 const sources = []
 for (const [name, p] of Object.entries(presets)) {
@@ -2261,6 +2280,8 @@ for (const [name, p] of Object.entries(presets)) {
 }
 export const limits = {
   ...designerLimits,
+  ...extremeLimits,
+  ...emissionLimits,
   leafOpacity: [0, 1],
   frondWidth: [0.4, 1.6],
   frondArch: [0.3, 1.5],
@@ -2268,24 +2289,24 @@ export const limits = {
   coastalExposure: [0, 1],
   windAngle: [0, 360],
   seed: [0, 999999],
-  lean: [-0.4, 0.4],
-  irregularity: [0, 1],
+  lean: [-1.2, 1.2],
+  irregularity: [0, 2],
   weathering: [0, 1],
   spots: [0, 1],
-  height: [3, 30],
-  radius: [0.08, 0.9],
-  bend: [0, 1],
-  flare: [0, 1.5],
-  surfaceRoots: [0, 1],
+  height: [2, 45],
+  radius: [0.05, 2.2],
+  bend: [0, 2.5],
+  flare: [0, 3],
+  surfaceRoots: [0, 2.5],
   branches: [5, 56],
   start: [0.04, 0.65],
-  spread: [0.08, 0.8],
-  lift: [0, 1],
-  twist: [0, 1],
+  spread: [0.06, 1.4],
+  lift: [-0.5, 1.5],
+  twist: [0, 2.5],
   forks: [3, 10],
-  density: [0, 1.8],
-  leafSize: [0.08, 0.4],
-  droop: [0, 1],
+  density: [0, 2.4],
+  leafSize: [0.05, 0.75],
+  droop: [-0.5, 2.2],
   ridges: [0.1, 2],
   barkScale: [0.45, 2.5],
   scars: [0, 1],
@@ -2333,6 +2354,7 @@ export const options = {
     'citrus',
   ],
   ...designerOptions,
+  ...emissionOptions,
   leafSource: ['native', ...sources.sort()],
   barkSource: ['native', ...sources],
   habit: plantVariants.tree,
@@ -2358,7 +2380,12 @@ export function barkPreset(species, barkSource) {
 }
 
 export function rules(input = {}) {
-  if (isNature(input.species)) return natureRecipe(input, options)
+  if (isNature(input.species)) {
+    const nr = natureRecipe(input, options)
+    if (input.customLeafAtlas && typeof input.customLeafAtlas === 'object')
+      nr.customLeafAtlas = input.customLeafAtlas
+    return nr
+  }
   if (isRock(input.species)) return rockRules(input, options)
   const name = resolveSpecies(input.species)
   const species = Object.hasOwn(presets, name) ? name : 'English Oak'
@@ -2415,6 +2442,10 @@ export function rules(input = {}) {
     r.epiphytes = epiphyteSettings(input.epiphytes)
   if (!plantKind[species] && input.growth != null && input.growth !== false)
     r.growth = growthSettings(input.growth)
+  if (input.customBarkAtlas && typeof input.customBarkAtlas === 'object')
+    r.customBarkAtlas = input.customBarkAtlas
+  if (input.customLeafAtlas && typeof input.customLeafAtlas === 'object')
+    r.customLeafAtlas = input.customLeafAtlas
   return r
 }
 export function random(seed) {

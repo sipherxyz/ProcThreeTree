@@ -5,9 +5,10 @@ import { customLeaves } from './custom-leaves.js'
 import { grassDesigner } from './grass.js'
 import { groundControls, groundSettings } from '../src/ground.js'
 import { shaderBundle } from './shader-export.js'
-import { connectStudio } from './tools.js'
+import { connectStudio, createLookdevBar, BACKLIT_PRESET } from './tools.js'
 import { setupPickers } from './picker.js'
-import { materialDesigner } from './designer.js'
+import { materialDesigner, emissionDesigner, customAtlasDesigner } from './designer.js'
+import { createCollisionTester } from './collision-test.js'
 import { organShape } from '../src/designer.js'
 import { supportsSurfaceRoots } from '../src/surface-roots.js'
 import { inspectAtlas } from './atlas-inspector.js'
@@ -19,6 +20,7 @@ import { comparison } from './compare.js'
 import { resolveSpecies } from '../src/plants/kutch.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
+import './s2-theme.css'
 import { setupThemes } from './themes.js'
 import { modelEffects } from './effects.js'
 import { spritePanel } from './sprites/panel.js'
@@ -72,12 +74,17 @@ import {
   createTreeLODChain,
   createTreeColliders,
   createMeshLOD,
+  extremeArchetypes,
+  sculptFoliageCards,
+  isEmissionActive,
+  isEmissionAnimated,
 } from '../src/index.js'
 import { pathPreview } from './trace/preview.js'
 import { skyNames, groundNames } from './trace/renderer.js'
 import { generator } from './generate.js'
 import { studioLights, frame, floor, axes } from './studio.js'
 import { foliagePass } from './foliage-pass.js'
+import { createBloomPass, bloomDefaults, bloomLimits } from './bloom-pass.js'
 import { svg } from './icons.js'
 import {
   glb,
@@ -190,6 +197,8 @@ const atlasSettings = () => ({ ...bake, system: lod.system })
 const generate = generator()
 let pairSpan = 0
 const drawMesh = foliagePass(renderer)
+const bloomPass = createBloomPass(renderer)
+const bloomSettings = { ...bloomDefaults, enabled: bloomDefaults.enabled && bloomPass.supported }
 const pair = comparison(renderer, camera, controls, scene, ground, drawMesh, invalidate)
 function exitComparison() {
   pair.close()
@@ -305,7 +314,9 @@ function stats() {
   $('grid').disabled = $('spin').disabled = path.active
   $('bill').classList.toggle('active', isAtlas)
   $('wire').disabled = isAtlas || path.active
+  $('bloom').disabled = !bloomPass.supported || isAtlas || path.active
   $('wind').disabled = isAtlas || path.active || isRigid(recipe)
+  $('collision').disabled = isAtlas || path.active
 }
 // Selection lives independently of the GPU resources. A failed or superseded
 // capture must never leave the old method mounted or available to exports.
@@ -377,6 +388,7 @@ function meshMode(drop = false, keepTrace = false) {
   followLevel = undefined
   if (drop) discardAtlas()
   if (!tree) return
+  lookdevBar.setVisible(!woods.active && !path.active)
   ground.shadow.visible = true
   renderer.shadowMap.needsUpdate = true
   invalidate()
@@ -757,6 +769,11 @@ function rebuild(fit = false) {
         tree = result.tree
         scene.add(tree)
       }
+      if (tree.children[1]?.geometry)
+        sculptFoliageCards(tree.children[1].geometry, tree.stats.leaves, tree.recipe)
+      tree.syncEmission?.()
+      if (lookdevMode) tree.setLookdevMode?.(lookdevMode)
+      collisionTester.onTreeChanged(tree)
       $('shaderWind').disabled = $('rig').disabled = isRigid(tree.recipe)
       $('leafTransforms').disabled = !tree.children[1].geometry.leafFrames?.length
       $('rig').title = $('rig').disabled ? 'Choose a tree or flexible plant for a skeleton' : ''
@@ -981,6 +998,7 @@ function previews() {
       ['normal', 'Normal'],
       ['orm', 'ORM'],
       ...(container.dataset.kind === 'bark' ? [['height', 'Height']] : []),
+      ...(maps.emissive ? [['emissive', 'Emissive']] : []),
     ]) {
       const cell = document.createElement('button')
       const texture = k === 'height' ? maps.orm : maps[k]
@@ -1000,7 +1018,7 @@ function previews() {
           dst[y * 176 + x] =
             k === 'height'
               ? (pixel >>> 24) * 0x010101 + 0xff000000
-              : k === 'orm'
+              : k === 'orm' || k === 'emissive'
                 ? pixel | 0xff000000
                 : pixel
         }
@@ -1008,7 +1026,7 @@ function previews() {
       cell.append(thumb, name)
       cell.title = 'Inspect ' + name
       cell.onclick = () => {
-        const preview = canvasFrom(image, true, k)
+        const preview = canvasFrom(image, true, k === 'emissive' ? 'rgb' : k)
         $('mapView').replaceChildren(preview)
         $('mapName').textContent = filenameStem + ' · ' + preview.width + ' px'
         $('mapDownload').onclick = async () =>
@@ -1193,11 +1211,13 @@ function traceMode() {
     return
   }
   meshMode()
+  if (collisionTester.isActive()) collisionTester.setActive(false)
   for (const key of ['spin', 'wire', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
   if (plantFocus && isolate && plantFocus !== 'bloom') resetView()
   path.prepare(tree)
   relight()
   if (path.active) {
+    lookdevBar.setVisible(false)
     tab = 'scene'
     $('scroll').scrollTop = 0
     $('lightPanel').hidden = true
@@ -1205,6 +1225,58 @@ function traceMode() {
     inspector()
     invalidate()
   }
+}
+function setBloomEnabled(on) {
+  const next = Boolean(on) && bloomPass.supported
+  bloomSettings.enabled = next
+  const btn = $('bloom')
+  if (btn) {
+    btn.classList.toggle('lit', next)
+    btn.setAttribute('aria-pressed', String(next))
+  }
+  invalidate()
+}
+function appendBloomControls(box, full = false) {
+  if (!bloomPass.supported) return
+  choice(
+    box,
+    full ? 'Enable Bloom' : 'HDR Bloom glow',
+    bloomSettings.enabled,
+    [
+      [true, 'On'],
+      [false, 'Off'],
+    ],
+    (v) => {
+      setBloomEnabled(v)
+      if (tab === 'scene' || tab === 'mat') inspector()
+    },
+  )
+  const sliders = full
+    ? [
+        ['strength', 'Bloom strength', 0.02],
+        ['threshold', 'Bloom threshold', 0.02],
+        ['radius', 'Bloom radius', 0.02],
+      ]
+    : [['strength', 'Bloom strength', 0.02]]
+  for (const [key, label, step] of sliders) {
+    slider(box, label, key, step, '', bloomSettings, bloomLimits[key], (value) => {
+      bloomSettings[key] = value
+      if (key === 'strength' && value > 0 && !bloomSettings.enabled) setBloomEnabled(true)
+      invalidate()
+    })
+  }
+}
+function attachMaterialBloom(root) {
+  const box = [...root.querySelectorAll('details')].find((d) =>
+    d.querySelector('summary')?.textContent.includes('S2 Spirit Emission'),
+  )
+  if (!box) return
+  const noteEl = box.querySelector(':scope > p')
+  const wrap = document.createElement('div')
+  wrap.className = 'bloomQuick'
+  appendBloomControls(wrap, false)
+  if (noteEl) box.insertBefore(wrap, noteEl)
+  else box.append(wrap)
 }
 function scenePanel(root) {
   const settings = path.settings
@@ -1219,6 +1291,15 @@ function scenePanel(root) {
       '<p>Trace the full mesh with indirect light, leaf cutouts and soft shadows.</p><button class="primary" id="enablePath">Start path tracing</button>',
     )
     $('enablePath').onclick = traceMode
+    if (bloomPass.supported) {
+      const bloomBox = section(root, 'HDR Bloom', 'Sparkles')
+      bloomBox.open = true
+      appendBloomControls(bloomBox, true)
+      const note = document.createElement('p')
+      note.textContent =
+        'Soft-knee HDR bloom + ACES filmic shoulder over transparent canvas alpha. Bright emissive veins, blossoms and fungal gills glow without washing out dark PBR surfaces.'
+      bloomBox.append(note)
+    }
     if (!isRigid(recipe)) {
       const windBox = section(root, 'Shader wind', 'Wind')
       const hint = document.createElement('p')
@@ -1558,6 +1639,74 @@ function inspector() {
       field(coast, 'Exposure', 'coastalExposure')
       field(coast, 'Wind direction', 'windAngle', 1, '°')
     }
+    if (kind === 'tree') {
+      const extreme = section(root, 'S2 Extreme & Mythic', 'Sparkles')
+      extreme.open = true
+      const bar = document.createElement('div')
+      bar.className = 'extremePresets'
+      for (const [key, { label, values }] of Object.entries(extremeArchetypes)) {
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.textContent = label
+        btn.title = 'Apply ' + label + ' extreme morph to current tree'
+        btn.onclick = () => {
+          record()
+          recipe = rules({ ...recipe, ...values })
+          inspector()
+          rebuild(true)
+        }
+        bar.append(btn)
+      }
+      const mutate = document.createElement('button')
+      mutate.type = 'button'
+      mutate.className = 'mutateBtn'
+      mutate.innerHTML = svg('Shuffle') + ' Mutate!'
+      mutate.title = 'Randomise extreme dark-fantasy shape parameters'
+      mutate.onclick = () => {
+        record()
+        const rnd = (lo, hi) => Number((lo + Math.random() * (hi - lo)).toFixed(2))
+        const sign = () => (Math.random() < 0.5 ? -1 : 1)
+        recipe = rules({
+          ...recipe,
+          seed: Math.floor(Math.random() * 999999),
+          spiral: sign() * rnd(0.45, 1.9),
+          gnarl: rnd(0.55, 1.85),
+          burls: rnd(0.35, 1.65),
+          claw: sign() * rnd(0.35, 1.35),
+          splitTrunk: Math.random() < 0.65 ? rnd(0.25, 0.95) : 0,
+          hollow: rnd(0.2, 0.95),
+          snags: rnd(0.1, 0.65),
+          thorns: Math.random() < 0.5 ? rnd(0.2, 0.85) : 0,
+          tendrils: Math.random() < 0.6 ? rnd(0.25, 0.95) : 0,
+          rootArch: rnd(0.5, 1.8),
+          canopyWarp: rnd(-0.85, 0.75),
+          asymmetryBias: rnd(0.1, 0.85),
+          windAngle: Math.floor(Math.random() * 360),
+          bend: rnd(0.85, 1.95),
+          twist: rnd(0.95, 2.0),
+          irregularity: rnd(0.85, 1.75),
+          surfaceRoots: rnd(0.8, 2.1),
+        })
+        inspector()
+        rebuild(true)
+      }
+      bar.append(mutate)
+      extreme.append(bar)
+      field(extreme, 'Spiral torsion', 'spiral', 0.02)
+      field(extreme, 'Gnarl & kinks', 'gnarl', 0.02)
+      field(extreme, 'Burls & knots', 'burls', 0.02)
+      field(extreme, 'Claw hook', 'claw', 0.02)
+      field(extreme, 'Split / braided bole', 'splitTrunk', 0.02)
+      field(extreme, 'Hollow & ribs', 'hollow', 0.02)
+      field(extreme, 'Deadwood snags', 'snags', 0.02)
+      field(extreme, 'Thorns & spikes', 'thorns', 0.02)
+      field(extreme, 'Hanging tendrils', 'tendrils', 0.02)
+      field(extreme, 'Arched roots', 'rootArch', 0.02)
+      field(extreme, 'Canopy warp', 'canopyWarp', 0.02)
+      field(extreme, 'Cliff / wind bias', 'asymmetryBias', 0.02)
+      field(extreme, 'Sweep direction', 'windAngle', 1, '°')
+      field(extreme, 'Branch topology', 'branchDetail', 0.05, '×')
+    }
     const trunk = section(root, kind === 'shrub' ? 'Stems' : 'Trunk', 'TreeDeciduous')
     field(trunk, 'Height', 'height', kind === 'shrub' ? 0.01 : 0.1, 'm')
     field(trunk, 'Base radius', 'radius', kind === 'shrub' ? 0.001 : 0.01, 'm')
@@ -1599,6 +1748,19 @@ function inspector() {
         },
       })
   } else if (tab === 'mat') {
+    const commit = (patch) => {
+      const scroll = root.scrollTop
+      const open = [...root.querySelectorAll('details')].map((el) => el.open)
+      record()
+      Object.assign(recipe, patch)
+      if ('barkSource' in patch || 'leafSource' in patch) syncLibrary()
+      inspector()
+      root.querySelectorAll('details').forEach((el, i) => {
+        if (i < open.length) el.open = open[i]
+      })
+      root.scrollTop = scroll
+      rebuild()
+    }
     if (recipe.asset === 'nature') {
       const surface = section(root, 'Surface', 'Leaf')
       surface.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="leaf"></div>')
@@ -1607,6 +1769,9 @@ function inspector() {
       field(surface, 'Roughness', 'roughness')
       field(surface, 'Surface relief', 'veins')
       field(surface, 'Colour variation', 'variation')
+      emissionDesigner(root, recipe, { field, tint, commit })
+      attachMaterialBloom(root)
+      customAtlasDesigner(root, recipe, { commit, notify, includeBark: false, includeLeaf: true })
       previews()
       return
     }
@@ -1655,6 +1820,8 @@ function inspector() {
         field(foliage, 'Blemishes', 'spots')
       }
       field(foliage, 'Variation', 'variation')
+      emissionDesigner(root, recipe, { field, tint, commit })
+      attachMaterialBloom(root)
       previews()
       return
     }
@@ -1670,20 +1837,10 @@ function inspector() {
     materialDesigner(root, wood, recipe, {
       field,
       tint,
-      commit: (patch) => {
-        const scroll = root.scrollTop
-        const open = [...root.querySelectorAll('details')].map((el) => el.open)
-        record()
-        Object.assign(recipe, patch)
-        if ('barkSource' in patch || 'leafSource' in patch) syncLibrary()
-        inspector()
-        root.querySelectorAll('details').forEach((el, i) => {
-          if (i < open.length) el.open = open[i]
-        })
-        root.scrollTop = scroll
-        rebuild()
-      },
+      commit,
+      notify,
     })
+    attachMaterialBloom(root)
     const textures = section(root, 'Textures', 'Images')
     choice(
       textures,
@@ -1796,11 +1953,64 @@ toggle('wind', (on) => {
   renderer.shadowMap.needsUpdate = true
   if (!on && tree) (woods.forest ?? tree).updateWind(0, 0)
 })
+const collisionTester = createCollisionTester({
+  scene,
+  camera,
+  controls,
+  renderer,
+  getTree: () => tree,
+  invalidate,
+  notify,
+  onToggle: (on) => $('collision')?.classList.toggle('lit', on),
+})
+$('collision').onclick = () => {
+  if (woods.active || path.active || pair.active || atlasView) {
+    meshMode()
+    showMesh()
+  }
+  collisionTester.toggle()
+}
+let lookdevMode = 0,
+  savedLight = null
+const lookdevBar = createLookdevBar({
+  container: $('stage'),
+  onLookdevMode(m) {
+    lookdevMode = m
+    tree?.setLookdevMode?.(m)
+    invalidate()
+  },
+  onBacklitToggle(on) {
+    if (on) {
+      savedLight ??= { ...light }
+      Object.assign(light, BACKLIT_PRESET)
+    } else if (savedLight) {
+      Object.assign(light, savedLight)
+      savedLight = null
+    }
+    relight()
+    if (tab === 'scene') inspector()
+  },
+})
+window.__s2Lookdev = {
+  setMode: (m) => lookdevBar.setMode(m),
+  setBacklit: (on) => lookdevBar.setBacklit(on),
+  getMode: () => lookdevBar.getMode(),
+  isBacklit: () => lookdevBar.isBacklit(),
+}
 toggle('spin', (on) => (controls.autoRotate = on))
 toggle('grid', (on) => (ground.grid.visible = on))
 toggle('wire', (on) => {
   if (tree) for (const child of tree.children) child.material.wireframe = on
 })
+if (!bloomPass.supported) {
+  $('bloom').disabled = true
+  $('bloom').classList.remove('lit')
+  $('bloom').setAttribute('aria-pressed', 'false')
+}
+$('bloom').onclick = () => {
+  setBloomEnabled(!bloomSettings.enabled)
+  if (tab === 'scene' || tab === 'mat') inspector()
+}
 $('frame').onclick = fitModel
 $('full').onclick = () => {
   main.classList.toggle('clean')
@@ -1895,6 +2105,8 @@ const woods = forestController({
 async function enterForest(file, initialSeed, initialCount) {
   if (!(await ready())) return
   meshMode(true)
+  if (collisionTester.isActive()) collisionTester.setActive(false)
+  lookdevBar.setVisible(false)
   if (barkView || plantFocus) resetView()
   for (const key of ['spin', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
   $('lightPanel').hidden = $('viewMenu').hidden = true
@@ -1952,7 +2164,8 @@ const exportRoblox = robloxPanel(notify)
 const openSprites = spritePanel(renderer, scene, notify)
 $('sprites').onclick = async () => {
   closeExportMenu()
-  if (!(await ready()) || document.body.inert || woods.active || document.querySelector('dialog[open]')) return
+  if (!(await ready()) || document.body.inert || woods.active || document.querySelector('dialog[open]'))
+    return
   timeline?.pause()
   openSprites(tree, filename(), { camera, wind, windSettings, effects: effects.snapshot() })
 }
@@ -2185,27 +2398,33 @@ history()
 // path tracing always see the entire specimen and its original buffers.
 function renderSpecimen() {
   const model = quad ?? chain?.children[chain.currentLevel] ?? preview ?? tree
-  const [wood, crown] = tree.children
-  const g = crown.geometry
-  const range =
-    plantFocus &&
-    isolate &&
-    !path.active &&
-    !chain &&
-    !preview &&
-    !quad &&
-    g.userData[plantFocus + 'Range']
-  if (!range) return drawMesh(scene, camera, model)
-  const { start, count } = g.drawRange,
-    visible = wood.visible
-  try {
-    wood.visible = false
-    g.setDrawRange(...range)
-    drawMesh(scene, camera, model)
-  } finally {
-    g.setDrawRange(start, count)
-    wood.visible = visible
+  const isImpostor = Boolean(quad || chain?.plan.levels[chain.currentLevel]?.impostor)
+  const useBloom = bloomSettings.enabled && lookdevMode === 0 && !path.active && !isImpostor
+  const draw = () => {
+    const [wood, crown] = tree.children
+    const g = crown.geometry
+    const range =
+      plantFocus &&
+      isolate &&
+      !path.active &&
+      !chain &&
+      !preview &&
+      !quad &&
+      g.userData[plantFocus + 'Range']
+    if (!range) return drawMesh(scene, camera, model)
+    const { start, count } = g.drawRange,
+      visible = wood.visible
+    try {
+      wood.visible = false
+      g.setDrawRange(...range)
+      drawMesh(scene, camera, model)
+    } finally {
+      g.setDrawRange(start, count)
+      wood.visible = visible
+    }
   }
+  if (useBloom) bloomPass.render(draw, bloomSettings)
+  else draw()
 }
 const lastAxisRotation = new T.Quaternion(0, 0, 0, 0)
 function effectsAvailable() {
@@ -2230,6 +2449,13 @@ function render(t, delta) {
     if (!woods.active) renderer.shadowMap.needsUpdate = true
     dirty = true
   }
+  const emissionActive = !!(tree && !quad && isEmissionActive(tree.recipe))
+  const emissionPulse = !!(emissionActive && isEmissionAnimated(tree.recipe))
+  if (emissionActive) {
+    if (!windActive) tree.updateEmission(t * 0.001)
+    if (emissionPulse) dirty = true
+  }
+  const collisionActive = !woods.active && !path.active && !quad && collisionTester.update(t * 0.001)
   const effectsActive = effects.tick(t, effectsAvailable())
   if (dirty && tree) {
     if (chain && chain.currentLevel !== chain.update(camera)) {
@@ -2257,6 +2483,8 @@ function render(t, delta) {
   return (
     (controls.enabled && controls.autoRotate) ||
     (windActive && windSettings.strength !== 0 && windSettings.speed !== 0) ||
+    emissionPulse ||
+    collisionActive ||
     effectsActive ||
     path.running ||
     (woods.active && woods.moving)
@@ -2325,6 +2553,7 @@ async function changeRecipe(next) {
 }
 connectStudio({
   themes,
+  lookdev: window.__s2Lookdev,
   state: studioState,
   select: ({ name }, seed, opts) =>
     modelAction(opts, () =>

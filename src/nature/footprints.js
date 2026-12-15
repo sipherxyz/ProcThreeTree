@@ -320,4 +320,11 @@ export const footprints = {
   "Galápagos Candelabra Cactus": 2.0665,
   "Lava Cactus": 0.6537,
   "Sesuvium edmonstonei": 1.2522,
+  "Crimson Spirit Reishi": 0.5347,
+  "Mirror Bioluminescent Cap": 0.4156,
+  "Yellow-Springs Rot Shelf": 0.5096,
+  "Abyssal Spore Cluster": 0.3793,
+  "Ancient Blight Mold": 0.2936,
+  "Spirit-Jade Coral Fungus": 0.2586,
+  "Cinder-Ash Cup Fungus": 0.4689,
 }

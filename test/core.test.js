@@ -33,7 +33,7 @@ test('leaf density never changes limb positions', () => {
 test('all species produce finite indexed meshes and valid materials', () => {
   for (const species of Object.keys(presets)) {
     const tree = createTree({ species, resolution: 128 })
-    assert.ok(tree.stats.leaves > 0 && tree.stats.triangles > 0)
+    assert.ok((tree.recipe.density === 0 || tree.stats.leaves > 0) && tree.stats.triangles > 0)
     for (const { geometry: g } of tree.children) {
       assert.ok(g.index.array.every((i) => i < g.attributes.position.count))
       for (const attr of Object.values(g.attributes)) assert.ok(attr.array.every(Number.isFinite))
@@ -159,8 +159,8 @@ test('each recipe field invalidates its generated parts or updates the material 
   const spec = rules()
   for (const key of Object.keys(spec)) {
     const changed = parts.filter((p) => partKey(p, spec) !== partKey(p, { ...spec, [key]: 'altered' }))
-    if (key === 'leafOpacity') {
-      // syncRecipe sets opacity directly on the material, including shared LODs.
+    if (['leafOpacity', 'emissiveIntensity', 'emissivePulse'].includes(key)) {
+      // syncRecipe updates opacity and live emission uniforms directly on materials.
       assert.deepEqual(changed, [])
       continue
     }
@@ -185,7 +185,7 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
 })
 
 test('all collections preserve branch placement when foliage is removed', () => {
-  assert.equal(Object.keys(presets).length, 1362)
+  assert.equal(Object.keys(presets).length, 1392)
   assert.equal(Object.keys(globalCollection).length, 10)
   assert.equal(Object.keys(latestCollection).length, 10)
   assert.equal(Object.keys(forestCollection).length, 20)
@@ -199,7 +199,7 @@ test('all collections preserve branch placement when foliage is removed', () => 
     const bare = grow({ ...recipe, density: 0 })
     const full = grow(recipe)
     assert.equal(bare.leaves, 0, species)
-    assert.ok(full.leaves > 0, species)
+    if (recipe.density > 0) assert.ok(full.leaves > 0, species)
     assert.deepEqual(bare.wood.attributes.position.array, full.wood.attributes.position.array, species)
   }
 })

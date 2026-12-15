@@ -18,6 +18,7 @@ import { regionTrees, regionRows } from './regions.js'
 import { landscapeRows, landscapeTrees } from './landscapes.js'
 import { woodlandRows, woodlandPresets } from './woodlands.js'
 import { canopyRows, canopyPresets } from './canopy.js'
+import { s2FloraShrubDefs } from '../s2-flora.js'
 
 // Scene tags are suggestions for planting, not distribution maps.
 // prettier-ignore
@@ -103,6 +104,10 @@ export const plantVariants = {
     'sapling',
     'old',
     'windswept',
+    'gnarled',
+    'cliff',
+    'blighted',
+    'spectral',
     'winter',
     'dead',
     'charred',
@@ -147,9 +152,12 @@ const trees = {
   ...countryTrees,
 }
 const allPlants = plantRows.concat(bushRows, kutchRows, colombiaRows, countryRows)
-export const plantKind = Object.fromEntries(
-  allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
-)
+export const plantKind = {
+  ...Object.fromEntries(
+    allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
+  ),
+  ...Object.fromEntries(Object.keys(s2FloraShrubDefs).map((name) => [name, 'shrub'])),
+}
 export const hasPatchMesh = (name) =>
   ['flower', 'crop', 'fern'].includes(plantKind[name]) ||
   Object.hasOwn(colombiaGrass, name) ||
@@ -175,6 +183,7 @@ export const floweringShape = (s) =>
 export const isCard = (name) => ['grass', 'flower', 'crop', 'fern'].includes(plantKind[name])
 
 export const shrubs = {
+  ...s2FloraShrubDefs,
   ...kutchShrubs,
   ...countryShrubs,
   ...floraShrubs,

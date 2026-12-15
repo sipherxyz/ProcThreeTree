@@ -91,7 +91,7 @@ test('a fork shares its ground anchor with the primary root at every mesh detail
 test('surface roots are optional, repeatable and isolated from the trunk and crown', () => {
   assert.equal(rules(oak).surfaceRoots, 0)
   assert.equal(rules({ ...oak, surfaceRoots: -1 }).surfaceRoots, 0)
-  assert.equal(rules({ ...oak, surfaceRoots: 2 }).surfaceRoots, 1)
+  assert.equal(rules({ ...oak, surfaceRoots: 4 }).surfaceRoots, 2.5)
   assert.equal(supportsSurfaceRoots('English Oak'), true)
   assert.equal(supportsSurfaceRoots('Silver Tree Fern'), false)
   assert.equal(supportsSurfaceRoots('Coconut Palm'), false)

@@ -51,6 +51,8 @@ const reach = {
   'Korean Pine': 94,
   'Chir Pine': 255,
   'Dwarf Stone Pine': 55,
+  'Kunlun Cliff Pine': 108,
+  'Kunlun Sky-Piercing Pine': 115,
 }
 
 export function pineProfile(name, preset) {

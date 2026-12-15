@@ -16,6 +16,11 @@ window.addEventListener('load', async () => {
   }
   const choose = (name) => document.querySelector('[data-effect="' + name + '"]').click()
   while (!el('busy').hidden) await frame()
+  // Test static deciduous baseline (default S2 asset has animated emissive pulse).
+  el('category').value = ''
+  el('category').onchange()
+  el('trees').firstChild.click()
+  while (!el('busy').hidden) await frame()
   const canvas = document.querySelector('#viewport canvas')
   const image = document.createElement('canvas')
   image.width = image.height = 128

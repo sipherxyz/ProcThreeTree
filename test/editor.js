@@ -34,6 +34,19 @@ window.addEventListener('load', async () => {
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   progress('Library thumbnails')
   await document.fonts.ready
+  const idle = async () => {
+    while (!el('busy').hidden) await new Promise(requestAnimationFrame)
+  }
+  await idle()
+  check(requests.length === 3, 'Worker requests ' + requests)
+  check(
+    el('category').value === 's2All' &&
+      document.images.length === 187 &&
+      el('name').textContent === 'Nine-Tails Blood Wutong',
+    'S2 Curated default library',
+  )
+  el('category').value = ''
+  el('category').onchange()
   const thumbnails = Array.from(document.images)
   const last = thumbnails.at(-1)
   check(last.loading === 'lazy', 'Offscreen thumbnails should be deferred')
@@ -44,15 +57,13 @@ window.addEventListener('load', async () => {
   // Request the rest explicitly so we still validate every embedded WebP.
   for (const img of thumbnails) img.loading = 'eager'
   await Promise.all(thumbnails.map((img) => img.decode()))
-  check(document.images.length === 1441, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 1441, 'Duplicate thumbnails')
-  const idle = async () => {
-    while (!el('busy').hidden) await new Promise(requestAnimationFrame)
-  }
+  check(document.images.length === 1477, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 1477, 'Duplicate thumbnails')
+  el('trees').firstChild.click()
   await idle()
+  const baseRequests = requests.length
   progress('Preferences, favourites and library layout')
   const timing = [el('timing').textContent]
-  check(requests.length === 3, 'Worker requests ' + requests)
   el('workspaceButton').click()
   el('openSettings').click()
   check(el('preferences').open && el('pineMode').value === 'MASK', 'Default pine alpha')
@@ -137,7 +148,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 1441 &&
+        dates.length === 1477 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -169,7 +180,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1441 &&
+    mobileCounts.length === 1477 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -192,7 +203,7 @@ window.addEventListener('load', async () => {
   check(el('trees').classList.contains('compact'), 'Compact view')
   el('gridView').click()
   check(
-    requests.length === 3 && el('trees').firstChild.innerText.includes('English Oak'),
+    requests.length === baseRequests && el('trees').firstChild.innerText.includes('English Oak'),
     'Layout regenerated plant',
   )
   progress('Viewport, GLB and texture exports')
@@ -234,7 +245,10 @@ window.addEventListener('load', async () => {
   height.onchange()
   await idle()
   timing.push(el('timing').textContent)
-  check(requests.length === 4 && requests.at(-1) === 'geometry', 'Shape rebuild invalidated maps')
+  check(
+    requests.length === baseRequests + 1 && requests.at(-1) === 'geometry',
+    'Shape rebuild invalidated maps',
+  )
   el('save').click()
   check(JSON.parse(await blob.text()).height === 8, 'Lost last input')
   check(el('stats').innerText.includes('leaves'), 'Height change failed')
@@ -257,7 +271,10 @@ window.addEventListener('load', async () => {
   relief.oninput()
   relief.onchange()
   await idle()
-  check(requests.length === 5 && requests.at(-1) === 'bark', 'Relief invalidated unrelated data')
+  check(
+    requests.length === baseRequests + 2 && requests.at(-1) === 'bark',
+    'Relief invalidated unrelated data',
+  )
   timing.push(el('timing').textContent)
   // Rapid commits while one worker is busy should preserve only the last pending request.
   el('shapeTab').click()
@@ -268,7 +285,7 @@ window.addEventListener('load', async () => {
     bend.onchange()
   }
   await idle()
-  check(requests.length === 7, 'Queued intermediate builds ' + requests)
+  check(requests.length === baseRequests + 4, 'Queued intermediate builds ' + requests)
   el('save').click()
   check(Math.abs(JSON.parse(await blob.text()).bend - 0.28) < 0.001, 'Stale edit')
   el('impTab').click()
@@ -479,10 +496,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 1441, 'Clear filters')
+  check(+el('count').textContent === 1477, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 1441, 'Specimen tags inactive')
+  check(+el('count').textContent < 1477, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   for (const [id, total] of [
     ['countryOptions', 13],
@@ -556,7 +573,7 @@ window.addEventListener('load', async () => {
   check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
-  check(+el('count').textContent === 109, 'Conifer filter')
+  check(+el('count').textContent === 115, 'Conifer filter')
   choose('category', 'Fern')
   check(+el('count').textContent === 2, 'Tree fern category includes ground ferns')
   choose('plantKind', 'grass')
@@ -708,7 +725,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'tree')
   choose('plantVariant', 'storm')
-  check(+el('count').textContent === 683, 'Tree conditions')
+  check(+el('count').textContent === 705, 'Tree conditions')
   el('trees').firstElementChild.click()
   await idle()
   el('save').click()

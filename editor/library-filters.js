@@ -14,7 +14,16 @@ import {
   ecuadorCollections,
   findAssets,
 } from '../src/catalog.js'
-import { collections, natureCollections, countryPalettes } from './catalog.js'
+import { s2Groups, s2AllowedNames } from '../src/s2-catalog.js'
+import { resolveSpecies } from '../src/plants/kutch.js'
+import {
+  collections,
+  natureCollections,
+  countryPalettes,
+  s2ShowcaseKeys,
+  s2BiomeKeys,
+  s2PreferredKeys,
+} from './catalog.js'
 import { svg } from './icons.js'
 import { syncPicker } from './picker.js'
 
@@ -23,6 +32,10 @@ export const titleCase = (tag) =>
   tag === 'usa' ? 'USA' : tag.replaceAll('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 export const conditionLabels = {
   old: 'Old growth',
+  gnarled: 'S2 · Ancient gnarled',
+  cliff: 'S2 · Cliff bonsai',
+  blighted: 'S2 · Demon blight',
+  spectral: 'S2 · Mirror spectral',
   winter: 'Winter · leafless',
   dead: 'Dead and decaying',
   charred: 'Fire damaged',
@@ -38,32 +51,57 @@ export const conditionLabels = {
 function addOptions() {
   function addCollections(id, entries) {
     const group = $(id)
+    if (!group) return
     for (const [key, { label, names, plants }] of entries) {
       group.append(new Option(label + ' · ' + (names ?? plants).length, key))
     }
   }
   const alphabetical = (groups) =>
     Object.entries(groups).sort((a, b) => a[1].label.localeCompare(b[1].label))
+  const addGroup = (id, keys) => {
+    const group = $(id)
+    if (!group) return
+    for (const key of keys) {
+      const entry = s2Groups[key]
+      const count = Object.keys(collections[key] ?? {}).length
+      if (entry && count) group.append(new Option(entry.label + ' · ' + count, key))
+    }
+  }
+  const presentKinds = new Set(assetCatalog.map((a) => a.kind))
   for (const [label, values] of Object.entries(assetTagGroups)) {
+    if (!values.length) continue
     const group = document.createElement('optgroup')
     group.label = label
     for (const value of values) group.append(new Option(titleCase(value), value))
     $('addTag').append(group)
   }
-  for (const [key, label] of Object.entries(natureKinds)) $('plantKind').append(new Option(label, key))
+  for (const [key, label] of Object.entries(natureKinds)) {
+    if (presentKinds.has(key)) $('plantKind').append(new Option(label, key))
+  }
+  const category = $('category')
+  const s2AllOpt = category.querySelector('option[value="s2All"]')
+  if (s2AllOpt)
+    s2AllOpt.textContent = 'S2 · All Curated Preferred · ' + Object.keys(collections.s2All ?? {}).length
+  const fullOpt = category.querySelector('option[value=""]')
+  if (fullOpt)
+    fullOpt.textContent =
+      'Full Library · All World Assets · ' + assetCatalog.length.toLocaleString('en-US')
+  addGroup('s2ShowcaseOptions', s2ShowcaseKeys)
+  addGroup('s2BiomeOptions', s2BiomeKeys)
+  addGroup('s2PreferredOptions', s2PreferredKeys)
   for (const [key, [label, , count]] of Object.entries(treeGroups))
-    $('treeOptions').append(new Option(label + ' · ' + count, key))
+    $('treeOptions')?.append(new Option(label + ' · ' + count, key))
   addCollections('newOptions', Object.entries(newGroups))
   addCollections('natureOptions', alphabetical(natureCollections))
-  for (const [key, label] of palettes) $('fieldOptions').append(new Option(label, key))
-  for (const [key, label] of regions) $('regionOptions').append(new Option(label, key))
+  for (const [key, label] of palettes) $('fieldOptions')?.append(new Option(label, key))
+  for (const [key, label] of regions) $('regionOptions')?.append(new Option(label, key))
   addCollections('brazilBiomeOptions', Object.entries(brazilBiomes))
   addCollections('ecuadorOptions', Object.entries(ecuadorCollections))
   addCollections('madagascarOptions', Object.entries(madagascarCollections))
   addCollections('countryPaletteOptions', Object.entries(countryPalettes))
   for (const [key, { label, plants, native }] of alphabetical(countryCatalog)) {
-    $('countryOptions').append(new Option(label + ' · ' + plants.length, key))
-    $('nativeOptions').append(new Option(label + ' · ' + native.length, key + '-native'))
+    $('countryOptions')?.append(new Option(label + ' · ' + plants.length, key))
+    $('nativeOptions')?.append(new Option(label + ' · ' + native.length, key + '-native'))
   }
 }
 
@@ -193,28 +231,46 @@ export function setupFilters(params, refresh) {
   function activeFilters(count) {
     const bar = $('activeTags')
     bar.replaceChildren(...Array.from(activeTags, (t) => tagChip(t, true)))
-    const summary = (label, remove) => {
+    const summary = (label, remove, title) => {
       const chip = document.createElement('button')
       chip.className = 'filterSummary'
       chip.textContent = label
-      chip.title = 'Remove filter · ' + label
+      chip.title = title ?? 'Remove filter · ' + label
       chip.setAttribute('aria-label', chip.title)
       chip.insertAdjacentHTML('beforeend', svg('X'))
       chip.onclick = remove
       bar.append(chip)
     }
+    const isDefaultS2Only =
+      $('category').value === 's2All' &&
+      !$('plantKind').value &&
+      !$('plantVariant').value &&
+      !activeTags.size &&
+      !starred() &&
+      !$('search').value
     for (const id of ['plantKind', 'plantVariant', 'category']) {
       const select = $(id)
       syncPicker(select)
-      if (select.value)
+      if (!select.value) continue
+      if (id === 'category' && select.value === 's2All') {
+        summary(
+          'S2 Curated',
+          () => {
+            select.value = ''
+            select.onchange()
+          },
+          'Switch to Full Library (' + assetCatalog.length.toLocaleString('en-US') + ' assets)',
+        )
+      } else {
         summary(select.selectedOptions[0].label, () => {
           select.value = ''
           select.onchange()
         })
+      }
     }
     favouritesButton.setAttribute('aria-pressed', String(starred()))
     if (starred()) summary('Favourites', () => favouritesButton.click())
-    if (bar.childElementCount || $('search').value) {
+    if (!isDefaultS2Only && (bar.childElementCount || $('search').value)) {
       const clear = document.createElement('button')
       clear.textContent = 'Clear filters'
       clear.className = 'clearFilters'
@@ -227,8 +283,10 @@ export function setupFilters(params, refresh) {
     else delete bar.dataset.results
   }
   function filterChanged() {
-    $('name').textContent = speciesLabel(current)
-    specimenTags()
+    if (current) {
+      $('name').textContent = speciesLabel(current)
+      specimenTags()
+    }
     refresh()
   }
   function query() {
@@ -238,16 +296,31 @@ export function setupFilters(params, refresh) {
     const filter = $('category').value
     const collection = Object.hasOwn(collections, filter) ? collections[filter] : null
     const onlyFavourites = starred()
-    return findAssets({ ...query(), search: $('search').value }).filter(
+    const list = findAssets({ ...query(), search: $('search').value }).filter(
       ({ name, type, isTree }) =>
         (!onlyFavourites || favourites.has(name)) &&
         (collection ? Object.hasOwn(collection, name) : !filter || (isTree && type === filter)),
     )
+    // In S2 curated views, showcase bespoke S2 assets (id >= 2000) first.
+    if (Object.hasOwn(s2Groups, filter)) {
+      list.sort((a, b) => (b.id >= 2000) - (a.id >= 2000) || a.id - b.id)
+    }
+    return list
   }
 
   addOptions()
   const collectionKey = params.get('collection')
-  if (Object.hasOwn(collections, collectionKey)) $('category').value = collectionKey
+  const requestedSpecies = resolveSpecies(params.get('species'))
+  const hasUrlTags = Boolean(params.get('tags'))
+  const hasUrlKind = Boolean(params.get('kind'))
+  const isNonS2Species = Boolean(requestedSpecies && !s2AllowedNames.has(requestedSpecies))
+  if (Object.hasOwn(collections, collectionKey)) {
+    $('category').value = collectionKey
+  } else if (hasUrlTags || hasUrlKind || isNonS2Species) {
+    $('category').value = ''
+  } else {
+    $('category').value = 's2All'
+  }
   for (const value of (params.get('tags') || '').split(',')) {
     const tag = value
       .trim()
@@ -270,7 +343,10 @@ export function setupFilters(params, refresh) {
       const changed = current?.name !== recipe.species
       if (changed) current = assetCatalog.find((item) => item.name === recipe.species)
       const donors = []
-      for (const [key, part] of [['barkSource', 'bark'], ['leafSource', 'leaves']]) {
+      for (const [key, part] of [
+        ['barkSource', 'bark'],
+        ['leafSource', 'leaves'],
+      ]) {
         if (recipe[key] && recipe[key] !== 'native' && recipe[key] !== recipe.species)
           donors.push(recipe[key] + ' ' + part)
       }

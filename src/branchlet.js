@@ -35,6 +35,11 @@ const designs = {
   'Alaska Yellow Cedar': ['fan', 0.41, 5.9, 1.18, 1.24, 13],
   'Siberian Fir': ['fir', 0.53, 26, 0.855, 0.9, 9],
   'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
+  // S2 Fengshen / East-Asian dark-fantasy conifer branchlet profiles
+  'Temple Pillar Cypress': ['cypress', 0.42, 5.2, 1.15, 1.08, 11],
+  'Abyssal Dragon-Scale Cypress': ['cypress', 0.46, 5.6, 1.24, 1.16, 12],
+  'Ironwood Spirit Fir': ['fir', 0.58, 30, 1.12, 0.96, 9],
+  'Abyssal Spire Cedar': ['spur', 0.68, 34, 0.96, 0.9, 9],
 }
 
 export function branchletProfile(name, preset) {
@@ -80,9 +85,9 @@ export function branchletShoot(p, profile, tile) {
   const peak = 0.96 * length - size * (whorl ? 1.05 : ranks ? 0.4 : 1)
   const leader = (t) =>
     new Vector3(
-      span * (bend * t + (ranks ? 0.24 : 0.085) * sin(PI * t)),
+      span * (bend * t + (ranks ? 0.24 : 0.095) * sin(PI * t)),
       peak * t,
-      span * (fan ? -0.34 * t * t : t * t * 0.21 - 0.07 * t),
+      span * (fan ? -0.36 * t * t + 0.08 * sin(PI * t) : t * t * 0.24 - 0.08 * t + 0.065 * sin(PI * t)),
     )
   const phase = rand() * PI * 2
   function twig(a, b, main, start, end) {
@@ -100,12 +105,15 @@ export function branchletShoot(p, profile, tile) {
       const radial = side.clone().multiplyScalar(cos(azimuth)).addScaledVector(face, sin(azimuth))
       const dir = radial.multiplyScalar(cos(tilt)).addScaledVector(axis, sin(tilt))
       const tip = root.clone().addScaledVector(dir, reach)
+      // Give every needle/blade natural 3D longitudinal arch & subtle outward cupping
+      const archLift = reach * (awl ? -0.14 : whorl ? 0.11 : fan ? 0.045 : 0.068)
       const mid = spur
         ? null
         : root
             .clone()
-            .lerp(tip, 0.51)
-            .addScaledVector(axis, reach * (awl ? -0.13 : whorl ? 0.08 : 0.035))
+            .lerp(tip, 0.5)
+            .addScaledVector(axis, archLift)
+            .addScaledVector(face, reach * (0.028 * sin(azimuth)))
       const light = 0.23 + 0.49 * age + 0.18 * dir.z + jitter() * 0.18
       needles.push({ a: root, b: tip, mid, light, radius: width * (0.92 + 0.13 * rand()), flat: !spur })
     }
@@ -391,4 +399,96 @@ export function branchletShoot(p, profile, tile) {
   }
   const triangles = 8 * stems.length + 24 * buds.length + needles.length * (spur ? 4 : 12)
   return { stems, needles, buds, triangles, span, length, needleScale: shootLength(p, kind) / length }
+}
+
+// Sculpt standard 3x3 foliage cards (stride = 9, 8 tris/card) into curved 3D blades
+// with subtle midrib cupping and longitudinal gravity arch while preserving exact vertex
+// count, indices, UVs, wind weights, and LOD stride. Runs at most once per geometry.
+export function sculptFoliageCards(geometry, leaves, p) {
+  if (!geometry || !leaves || !p || p.asset || p.planes) return
+  if (geometry.userData?.s2CardsSculpted) return
+  const pos = geometry.attributes?.position
+  const norm = geometry.attributes?.normal
+  if (!pos || !norm) return
+  const stride = geometry.userData?.bladeStride ?? Math.round(pos.count / leaves)
+  if (stride !== 9 || pos.count < leaves * 9) return
+
+  // Scale gently down if the recipe already applied strong custom leafCup/leafFold/leafCurl
+  const existing = Math.abs(p.leafCup ?? 0) + Math.abs(p.leafFold ?? 0) + Math.abs(p.leafCurl ?? 0)
+  const damp = existing > 0.35 ? 0.42 : existing > 0.1 ? 0.72 : 1.0
+  const baseCup = (0.14 + Math.min(0.12, Math.abs(p.droop ?? 0) * 0.08)) * damp
+  const baseArch = (0.11 + Math.min(0.14, Math.max(0, p.droop ?? 0) * 0.09)) * damp
+
+  const pArr = pos.array
+  const nArr = norm.array
+  const root = new Vector3()
+  const tip = new Vector3()
+  const left = new Vector3()
+  const right = new Vector3()
+  const dir = new Vector3()
+  const side = new Vector3()
+  const upN = new Vector3()
+  const v = new Vector3()
+  const vn = new Vector3()
+
+  for (let c = 0; c < leaves; c++) {
+    const base = c * 9
+    // 3x3 grid order in grow.js: row j=0..2 (y=0, 0.5, 1), col i=0..2 (x=-1, 0, +1)
+    // Center root = base + 1, center tip = base + 7, mid-left = base + 3, mid-right = base + 5
+    root.fromArray(pArr, (base + 1) * 3)
+    tip.fromArray(pArr, (base + 7) * 3)
+    left.fromArray(pArr, (base + 3) * 3)
+    right.fromArray(pArr, (base + 5) * 3)
+
+    dir.subVectors(tip, root)
+    const len = dir.length()
+    if (!(len > 1e-4) || !Number.isFinite(len)) continue
+    dir.divideScalar(len)
+
+    side.subVectors(right, left)
+    const spanW = side.length() * 0.5
+    if (!(spanW > 1e-4) || !Number.isFinite(spanW)) continue
+    side.divideScalar(spanW * 2)
+
+    upN.crossVectors(side, dir)
+    const nLen = upN.length()
+    if (!(nLen > 1e-4)) continue
+    upN.divideScalar(nLen)
+
+    // Deterministic subtle per-card organic variation in cup & arch
+    const jitter = Math.sin(c * 12.9898 + (p.seed ?? 0) * 0.13)
+    const cup = baseCup * (0.85 + 0.25 * jitter)
+    const arch = baseArch * (0.85 - 0.2 * jitter)
+
+    for (let j = 1; j < 3; j++) {
+      // Keep base row (j = 0, y = 0) strictly pinned to its branch/twig anchor
+      // so LOD quad reductions and getLeafTransforms anchors remain exact.
+      const y = j * 0.5 // 0.5, 1.0
+      const archOffset = len * arch * (sin(PI * y) * 0.58 - y * y * 0.42)
+      for (let i = 0; i < 3; i++) {
+        const x = i - 1 // -1, 0, +1
+        const idx = (base + j * 3 + i) * 3
+        const cupOffset = spanW * cup * (x * x) * y
+        const lift = cupOffset + archOffset
+        pArr[idx] += upN.x * lift
+        pArr[idx + 1] += upN.y * lift
+        pArr[idx + 2] += upN.z * lift
+
+        // Tilt vertex normal cleanly to catch raking sunlight across the cupped blade
+        vn.fromArray(nArr, idx)
+        vn.addScaledVector(side, -x * cup * 1.15)
+        vn.addScaledVector(dir, (y - 0.45) * arch * 1.35)
+        const vl = vn.length()
+        if (vl > 1e-5 && Number.isFinite(vl)) {
+          vn.divideScalar(vl)
+          nArr[idx] = vn.x
+          nArr[idx + 1] = vn.y
+          nArr[idx + 2] = vn.z
+        }
+      }
+    }
+  }
+  pos.needsUpdate = true
+  norm.needsUpdate = true
+  geometry.userData = { ...geometry.userData, s2CardsSculpted: true }
 }

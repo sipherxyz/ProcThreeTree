@@ -57,10 +57,15 @@ function grids(tree, factor, emit, emitLeaf) {
   const supports = emit && crown.userData?.epiphytes ? [] : null
   const step = Math.sqrt(factor)
   const distant = factor < 0.03
-  // Two segments turn the crooked Polylepis forks into straight poles.
-  const forkRows = tree.recipe.species?.startsWith('Polylepis') ? 6 : distant ? 2 : 3
-  const minRows = [distant ? 5 : 9, forkRows]
-  const minSides = distant ? [5, 3] : [8, 5]
+  // Preserve curved/gnarled silhouettes on extreme trees during LOD reduction.
+  const extremeCurve =
+    Math.abs(tree.recipe.spiral ?? 0) + (tree.recipe.gnarl ?? 0) + Math.abs(tree.recipe.claw ?? 0) > 0.45
+  const forkRows =
+    tree.recipe.species?.startsWith('Polylepis') || extremeCurve ? (distant ? 4 : 8) : distant ? 2 : 3
+  const minRows = extremeCurve
+    ? [distant ? 6 : 10, forkRows, distant ? 2 : 5]
+    : [distant ? 5 : 9, forkRows]
+  const minSides = extremeCurve ? (distant ? [5, 4, 3] : [8, 6, 4]) : distant ? [5, 3] : [8, 5]
   let start = 0
   for (let i = 0; i < wood.length; i += 3) {
     const rows = wood[i],
